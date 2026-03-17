@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VED AI — Student Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060C18;--panel:#0B1525;--card:#0F1D30;--border:#162438;
+  --purple:#8B7CF8;--teal:#1ECDB5;--green:#2ECC9A;--amber:#F5BC1E;
+  --red:#F06060;--blue:#5BA8FF;--pink:#E06EAA;
+  --text:#C8DCF0;--muted:#4A6580;--faint:#0E1B2C;
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+button{cursor:pointer;border:none;background:none;font-family:inherit}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.up{animation:up .3s ease both}
+
+/* ── TOP BAR ── */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  height:52px;padding:0 28px;
+  background:var(--bg);border-bottom:1px solid var(--border);
+}
+.logo{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.35em;color:var(--purple)}
+.pill{font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--border);padding:4px 12px;border-radius:20px}
+.ghost-btn{font-size:11px;padding:5px 14px;border-radius:7px;border:1px solid var(--border);color:var(--muted);transition:all .15s}
+.ghost-btn:hover{border-color:var(--purple);color:var(--purple)}
+
+/* ── TABS ── */
+.tabbar{display:flex;border-bottom:1px solid var(--border);padding:0 28px;background:var(--bg);overflow-x:auto}
+.tab{padding:13px 18px;font-size:12px;background:none;border:none;cursor:pointer;
+  color:var(--muted);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;font-family:inherit}
+.tab.on{color:var(--purple);border-bottom-color:var(--purple);font-weight:500}
+.tab:hover:not(.on){color:var(--text)}
+
+/* ── CONTENT ── */
+.content{padding:28px;max-width:1040px;margin:0 auto}
+
+/* ── UPLOAD ── */
+.upload-page{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:40px 20px;text-align:center
+}
+.dropzone{
+  width:100%;max-width:480px;border:2px dashed var(--border);border-radius:18px;
+  padding:52px 32px;cursor:pointer;transition:all .18s;background:var(--panel);
+  display:block;
+}
+.dropzone:hover,.dropzone.drag{border-color:var(--purple);background:rgba(139,124,248,.06)}
+.upload-icon{
+  width:48px;height:48px;border-radius:13px;
+  background:rgba(139,124,248,.12);border:1px solid rgba(139,124,248,.3);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 18px
+}
+.demo-btn{
+  margin-top:18px;padding:10px 28px;border-radius:9px;
+  background:rgba(139,124,248,.12);border:1px solid rgba(139,124,248,.3);
+  color:var(--purple);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;
+  font-family:inherit
+}
+.demo-btn:hover{background:rgba(139,124,248,.22)}
+
+/* ── LOADING ── */
+.load-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.spinner{width:38px;height:38px;border-radius:50%;border:2.5px solid var(--border);border-top-color:var(--purple);animation:spin 1s linear infinite}
+
+/* ── CARDS ── */
+.kpi-row{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;flex:1;min-width:140px}
+.kpi-label{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.kpi-val{font-size:26px;font-weight:500;line-height:1;margin-bottom:3px}
+.kpi-sub{font-size:10px;color:var(--muted)}
+
+/* ── HEADLINE ── */
+.headline-box{background:var(--faint);border:1px solid var(--border);border-radius:12px;padding:15px 20px;margin-bottom:22px;font-size:13px;line-height:1.65}
+
+/* ── EXEC TABLE ── */
+.exec-table{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.exec-head{display:grid;grid-template-columns:140px 100px 1fr;padding:10px 20px;background:var(--faint);border-bottom:1px solid var(--border)}
+.exec-head span{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.exec-row{display:grid;grid-template-columns:140px 100px 1fr;padding:13px 20px;align-items:center;border-bottom:1px solid var(--faint)}
+.exec-row:last-child{border-bottom:none}
+.exec-row:nth-child(even){background:rgba(15,29,48,.5)}
+.exec-dim{font-size:13px;font-weight:500}
+.exec-find{font-size:11.5px;color:var(--muted);line-height:1.55}
+.metric-badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px}
+
+/* ── COHORT ── */
+.cbar{display:flex;height:38px;border-radius:11px;overflow:hidden;gap:2px;margin-bottom:14px}
+.cseg{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cohort-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cohort-card{border-radius:13px;padding:20px;border:1px solid transparent}
+.cohort-pct{font-size:30px;font-weight:500;line-height:1;margin-bottom:4px}
+.cohort-name{font-size:11px;margin-bottom:12px}
+.cohort-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:14px}
+
+/* ── NODES ── */
+.node-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.node-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:15px}
+.node-name{font-size:12px;font-weight:500;flex:1;padding-right:8px}
+.badge{display:inline-flex;align-items:center;font-size:9px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.bar-track{width:100%;height:5px;background:var(--faint);border-radius:99;overflow:hidden;margin-bottom:3px}
+.bar-fill{height:100%;border-radius:99;transition:width .6s}
+.section-label{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+
+/* ── TRIGGERS ── */
+.trigger-card{
+  background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px;
+  display:grid;grid-template-columns:1fr 110px;gap:18px;align-items:center;margin-bottom:12px
+}
+.trig-name{font-size:14px;font-weight:500;margin-bottom:7px}
+.trig-cond{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.trig-pct{font-size:30px;font-weight:500;line-height:1;text-align:center;margin-bottom:4px}
+.trig-count{font-size:10.5px;text-align:center;margin-bottom:9px}
+
+/* ── INSIGHTS ── */
+.insight-card{
+  background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px;
+  display:flex;gap:18px;margin-bottom:14px
+}
+.insight-num{
+  width:30px;height:30px;border-radius:9px;flex-shrink:0;margin-top:1px;
+  background:rgba(139,124,248,.12);border:1px solid rgba(139,124,248,.25);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:600;color:var(--purple)
+}
+.insight-text{font-size:13px;line-height:1.75}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ── DEMO DATA ─────────────────────────────────────────────── */
+const DEMO = {
+  total: 878,
+  headline: "Only 15.3% are Regular+ attenders, but 99% watch replays — students are learning async, not live.",
+  executive: [
+    {dimension:"Attendance",   metric:"27.6%",    status:"bad",  finding:"27.6% avg rate. 134 students (15.3%) attend ≥50% classes. 98 (11.2%) never joined a single class."},
+    {dimension:"Replays",      metric:"99.3%",    status:"good", finding:"99.3% watched ≥1 replay. 57.5% watched 100+ replays. Avg 125 hrs replay time."},
+    {dimension:"Quizzes",      metric:"47.8% acc",status:"warn", finding:"82.6% attempted ≥1 quiz. Average accuracy 47.8% — below the 60% benchmark."},
+    {dimension:"Doubts",       metric:"45.4%",    status:"warn", finding:"54.6% never asked a doubt. Only 45.4% engaged. Resolution rate: 60.8%."},
+    {dimension:"Tests",        metric:"69.8%",    status:"warn", finding:"69.8% took ≥1 test. Median score = 0% — many open tests without attempting questions."},
+    {dimension:"Chat",         metric:"74.7%",    status:"good", finding:"74.7% sent ≥1 message. 10.3% are power chatters (500+ msgs)."},
+    {dimension:"Platform",     metric:"93.2%",    status:"good", finding:"93.2% active ≥1 day. 47.3% active 100+ days. Strong stickiness despite low academic depth."},
+    {dimension:"NPS",          metric:"3.8/10",   status:"warn", finding:"3.8/10 avg. 80.8% Promoters. High satisfaction despite low attendance."},
+    {dimension:"At Risk",      metric:"49.5%",    status:"bad",  finding:"49.5% flagged at-risk (attendance <30% or <20 active days). 1 in 2 needs intervention."},
+    {dimension:"Engagement",   metric:"35.8/100", status:"warn", finding:"Mean 35.8/100. Only 12.1% are power users (60+). Left-skewed distribution."},
+    {dimension:"Syllabus",     metric:"39 chaps", status:"warn", finding:"99.8% exposed to 80+ chapters. Only 39 chapters with ≥50% attendance on avg."},
+    {dimension:"Features",     metric:"26.2%",    status:"warn", finding:"VED AI Doubt: 26.2%. Test from App: 24.6%. YouTube: 20.2%. Ask-a-Doubt: 5.4%."}
+  ],
+  cohorts: [
+    {label:"Active Learners",    pct:15, count:132, color:"#2ECC9A", desc:"High attendance + live engagement. All academic nodes fire reliably."},
+    {label:"Async Learners",     pct:42, count:369, color:"#5BA8FF", desc:"Replay-first. Rarely attend live. High platform time, moderate proficiency."},
+    {label:"Passive Users",      pct:24, count:211, color:"#F5BC1E", desc:"Active on platform, low academic depth. Quiz and doubt rates very low."},
+    {label:"At Risk / Disengaged",pct:19,count:166, color:"#F06060", desc:"Low across all signals. Immediate VED intervention required."}
+  ],
+  node_status: [
+    {node:"Attendance %",        category:"Completion", data_pct:100, confidence:"high"},
+    {node:"Replay Catch-up %",   category:"Completion", data_pct:100, confidence:"high"},
+    {node:"Homework Submission %",category:"Completion",data_pct:87,  confidence:"high"},
+    {node:"Completion Score",    category:"Completion", data_pct:87,  confidence:"high"},
+    {node:"Quiz Accuracy %",     category:"Academic",   data_pct:83,  confidence:"high"},
+    {node:"Test Accuracy %",     category:"Academic",   data_pct:70,  confidence:"medium"},
+    {node:"Proficiency Score",   category:"Academic",   data_pct:68,  confidence:"medium"},
+    {node:"Test Score Trend",    category:"Academic",   data_pct:61,  confidence:"medium"},
+    {node:"Study Streak",        category:"Activity",   data_pct:93,  confidence:"high"},
+    {node:"Days Since Active",   category:"Activity",   data_pct:100, confidence:"high"},
+    {node:"Study Hours",         category:"Activity",   data_pct:88,  confidence:"high"},
+    {node:"Risk Status",         category:"Status",     data_pct:100, confidence:"high"},
+    {node:"Learning Pattern Tag",category:"Status",     data_pct:100, confidence:"high"},
+    {node:"Exam Readiness",      category:"Status",     data_pct:68,  confidence:"medium"},
+    {node:"Peer Percentile",     category:"Status",     data_pct:93,  confidence:"high"},
+    {node:"Stress Indicator",    category:"Health",     data_pct:31,  confidence:"low"},
+    {node:"Burnout Risk Flag",   category:"Health",     data_pct:28,  confidence:"low"},
+    {node:"Sleep Pattern Signal",category:"Health",     data_pct:22,  confidence:"low"},
+    {node:"Fee Payment Status",  category:"Monetary",   data_pct:100, confidence:"high"},
+    {node:"EMI Stress Flag",     category:"Monetary",   data_pct:100, confidence:"high"},
+    {node:"Course Renewal Risk", category:"Monetary",   data_pct:100, confidence:"high"},
+    {node:"Scholarship Eligibility",category:"Monetary",data_pct:100, confidence:"high"},
+    {node:"Family Fin. Pressure",category:"Monetary",   data_pct:62,  confidence:"medium"}
+  ],
+  triggers: [
+    {trigger:"Silent Drop Alert",    fires_for_pct:49, fires_for:430, condition:"Days inactive > 3 AND prev streak ≥ 5",          tone:"Friend",  group:"Engagement"},
+    {trigger:"Recovery Story",       fires_for_pct:35, fires_for:307, condition:"Overall proficiency < 40%",                       tone:"Parent",  group:"Academic"},
+    {trigger:"Effort vs Outcome",    fires_for_pct:28, fires_for:246, condition:"Study hours high, proficiency flat or declining",  tone:"Mentor",  group:"Academic"},
+    {trigger:"Financial Stress Alert",fires_for_pct:18,fires_for:158, condition:"EMI overdue ≥ 7 days OR payment failed",          tone:"Parent",  group:"Monetary"},
+    {trigger:"Strength Amplifier",   fires_for_pct:15, fires_for:132, condition:"Subject A > 70% AND Subject B < 40%",             tone:"Sibling", group:"Academic"},
+    {trigger:"Consistency Reinforcer",fires_for_pct:12,fires_for:105, condition:"Study streak ≥ 5 days improving WoW",            tone:"Coach",   group:"Academic"},
+    {trigger:"Burnout Intervention", fires_for_pct:10, fires_for:88,  condition:"Burnout risk = TRUE AND engagement drop detected",tone:"Parent",  group:"Health"},
+    {trigger:"Renewal Risk Flag",    fires_for_pct:9,  fires_for:79,  condition:"Renewal < 30D AND completion drop > 50%",        tone:"—",       group:"Monetary"},
+    {trigger:"Human Escalation",     fires_for_pct:8,  fires_for:70,  condition:"Risk flags ≥ 3 persisting > 3 days",             tone:"—",       group:"Risk"}
+  ],
+  insights: [
+    "Students are overwhelmingly async learners — 99.3% use replays as primary study mode. Product strategy should lean into async-first design rather than pushing live attendance as a success metric.",
+    "49.5% at-risk cannot be addressed through generic push notifications. VED AI must fire personalised, human-toned interventions per cohort — one-size-fits-all outreach will not move this number.",
+    "Median test score of 0% despite 69.8% attempting suggests shallow engagement. Students open tests but don't commit. This is a product UX problem worth investigating before attributing it to student effort.",
+    "NPS 3.8/10 with 80.8% Promoters is a key contradiction — satisfaction is high despite poor academic metrics. Students trust the product. VED AI's job is converting that trust into measurable outcomes.",
+    "Only 12.1% are power users (engagement 60+). This group is the success archetype — their journeys should be used as Recovery Story content to motivate the remaining 87.9%.",
+    "Silent Drop Alert fires for 49% of the cohort (430 students) — the single highest-volume trigger. This one VED flow alone could materially recover the at-risk population with the right tone."
+  ]
+};
+
+/* ── CONSTANTS ─────────────────────────────────────────────── */
+const STATUS_COLOR = {good:"#2ECC9A", warn:"#F5BC1E", bad:"#F06060"};
+const CONF = {
+  high:   {color:"#2ECC9A", label:"High"},
+  medium: {color:"#F5BC1E", label:"Medium"},
+  low:    {color:"#F5BC1E", label:"Proxy v1"},
+  none:   {color:"#F06060", label:"No data"}
+};
+const TONE_COLOR = {Friend:"#1ECDB5",Parent:"#8B7CF8",Coach:"#5BA8FF",Mentor:"#F5BC1E",Sibling:"#2ECC9A","—":"#4A6580"};
+const GROUP_COLOR = {Academic:"#8B7CF8",Engagement:"#1ECDB5",Health:"#E06EAA",Monetary:"#5BA8FF",Risk:"#F06060"};
+const CAT_COLOR   = {Completion:"#1ECDB5",Academic:"#8B7CF8",Activity:"#F5BC1E",Status:"#F06060",Health:"#E06EAA",Monetary:"#5BA8FF"};
+const TABS = ["Executive","Cohorts","Node Health","Triggers","AI Insights"];
+
+/* ── STATE ─────────────────────────────────────────────────── */
+let S = {phase:"upload", data:null, tab:0, progress:"", err:null};
+
+/* ── RENDER ROUTER ─────────────────────────────────────────── */
+function render() {
+  const app = document.getElementById("app");
+  if (S.phase === "upload")    { renderUpload(app);   return; }
+  if (S.phase === "loading")   { renderLoading(app);  return; }
+  renderDash(app);
+}
+
+/* ── UPLOAD ─────────────────────────────────────────────────── */
+function renderUpload(app) {
+  app.innerHTML = `
+    <div class="upload-page">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.35em;color:var(--purple);margin-bottom:36px">VED AI</div>
+      <div style="font-size:28px;font-weight:300;margin-bottom:10px;letter-spacing:-.02em">Student Analytics Dashboard</div>
+      <div style="font-size:13px;color:var(--muted);max-width:420px;line-height:1.7;margin-bottom:40px">
+        Upload a student CSV export to generate engagement insights, cohort maps, node health, and VED AI trigger simulations.
+      </div>
+      <label class="dropzone" id="dz">
+        <div class="upload-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B7CF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 1 0 3 16.3"/>
+          </svg>
+        </div>
+        <div style="font-size:15px;font-weight:500;margin-bottom:7px">Drop your student CSV here</div>
+        <div style="font-size:12px;color:var(--muted)">Any Vedantu backend export — columns auto-detected</div>
+        <input type="file" accept=".csv" id="csv-in" style="display:none">
+      </label>
+      ${S.err ? `<div style="color:var(--red);font-size:12px;margin-top:14px">${S.err}</div>` : ""}
+      <div style="font-size:12px;color:var(--muted);margin:20px 0 12px">or load sample data instantly</div>
+      <button class="demo-btn" id="demo-btn">Load demo — 878 JEE/NEET students</button>
+    </div>`;
+
+  document.getElementById("demo-btn").onclick = () => { S = {...S, phase:"dashboard", data:DEMO, tab:0}; render(); };
+  const inp = document.getElementById("csv-in");
+  const dz  = document.getElementById("dz");
+  inp.onchange = e => { if (e.target.files[0]) processCSV(e.target.files[0]); };
+  dz.onclick   = e => { if (e.target !== inp) inp.click(); };
+  dz.ondragover  = e => { e.preventDefault(); dz.classList.add("drag"); };
+  dz.ondragleave = ()  => dz.classList.remove("drag");
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files[0]) processCSV(e.dataTransfer.files[0]); };
+}
+
+/* ── CSV PROCESSING ─────────────────────────────────────────── */
+async function processCSV(file) {
+  if (!file.name.match(/\.csv$/i)) { S.err = "Please upload a .csv file"; render(); return; }
+  S = {...S, phase:"loading", progress:"Parsing CSV…", err:null}; render();
+
+  try {
+    const result = await new Promise((res, rej) =>
+      Papa.parse(file, {header:true, skipEmptyLines:true, complete:res, error:rej})
+    );
+    const rows = result.data, cols = result.meta.fields || [];
+    if (!rows.length) throw new Error("CSV appears to be empty");
+
+    S.progress = `Analysing ${rows.length} students with Claude…`; render();
+
+    /* compute column stats */
+    const stats = {};
+    cols.forEach(col => {
+      const vals = rows.map(r => parseFloat(r[col])).filter(v => !isNaN(v) && isFinite(v));
+      if (vals.length > rows.length * 0.2) {
+        const s = [...vals].sort((a,b) => a-b);
+        stats[col] = {
+          mean:   +(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2),
+          median: s[Math.floor(s.length/2)],
+          min:    s[0], max: s[s.length-1],
+          count:  vals.length,
+          non_zero: vals.filter(v=>v>0).length
+        };
+      }
+    });
+
+    const prompt = `Analyse this JEE/NEET student engagement dataset for Vedantu VED AI.
+Students: ${rows.length}
+Columns: ${cols.join(", ")}
+Column stats: ${JSON.stringify(stats)}
+Sample rows (12): ${JSON.stringify(rows.slice(0,12))}
+
+Return ONLY valid JSON (no markdown, no backticks):
+{"total":${rows.length},"headline":"one powerful finding","executive":[{"dimension":"Attendance","metric":"X%","status":"good|warn|bad","finding":"detailed stat"},{"dimension":"Replays","metric":"X%","status":"...","finding":"..."},{"dimension":"Quizzes","metric":"X%","status":"...","finding":"..."},{"dimension":"Doubts","metric":"X%","status":"...","finding":"..."},{"dimension":"Tests","metric":"X%","status":"...","finding":"..."},{"dimension":"Chat","metric":"X%","status":"...","finding":"..."},{"dimension":"Platform","metric":"X%","status":"...","finding":"..."},{"dimension":"NPS","metric":"X/10","status":"...","finding":"..."},{"dimension":"At Risk","metric":"X%","status":"bad","finding":"..."},{"dimension":"Engagement","metric":"XX/100","status":"...","finding":"..."}],"cohorts":[{"label":"Active Learners","pct":15,"count":130,"desc":"...","color":"#2ECC9A"},{"label":"Async Learners","pct":40,"count":350,"desc":"...","color":"#5BA8FF"},{"label":"Passive Users","pct":25,"count":220,"desc":"...","color":"#F5BC1E"},{"label":"At Risk","pct":20,"count":175,"desc":"...","color":"#F06060"}],"node_status":[{"node":"Attendance %","category":"Completion","data_pct":100,"confidence":"high"},{"node":"Proficiency Score","category":"Academic","data_pct":70,"confidence":"medium"},{"node":"Study Streak","category":"Activity","data_pct":90,"confidence":"high"},{"node":"Risk Status","category":"Status","data_pct":100,"confidence":"high"},{"node":"Stress Indicator","category":"Health","data_pct":30,"confidence":"low"},{"node":"Fee Payment Status","category":"Monetary","data_pct":0,"confidence":"none"}],"triggers":[{"trigger":"Silent Drop Alert","fires_for_pct":40,"fires_for":280,"condition":"Days inactive > 3","tone":"Friend","group":"Engagement"},{"trigger":"Recovery Story","fires_for_pct":35,"fires_for":240,"condition":"Proficiency < 40%","tone":"Parent","group":"Academic"},{"trigger":"Effort vs Outcome","fires_for_pct":25,"fires_for":180,"condition":"Hours high, scores flat","tone":"Mentor","group":"Academic"}],"insights":["insight 1","insight 2","insight 3","insight 4","insight 5"]}`;
+
+    const resp = await fetch("/api/analyze", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model:"claude-sonnet-4-20250514", max_tokens:3500, messages:[{role:"user", content:prompt}]})
+    });
+    const json = await resp.json();
+    if (!resp.ok) throw new Error(json.error || `API error ${resp.status}`);
+    const raw   = (json.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
+    const clean = raw.replace(/```json\n?|```\n?/g,"").trim();
+    S = {...S, phase:"dashboard", data:JSON.parse(clean), tab:0}; render();
+
+  } catch(e) {
+    S = {...S, phase:"upload", err:"Analysis failed: " + (e.message||"unknown error")}; render();
+  }
+}
+
+/* ── LOADING ─────────────────────────────────────────────────── */
+function renderLoading(app) {
+  app.innerHTML = `
+    <div class="load-page">
+      <div class="spinner"></div>
+      <div style="font-size:15px">${S.progress}</div>
+      <div style="font-size:12px;color:var(--muted)">Reading your cohort with Claude…</div>
+    </div>`;
+}
+
+/* ── DASHBOARD SHELL ─────────────────────────────────────────── */
+function renderDash(app) {
+  const d = app._data = S.data;
+  app.innerHTML = `
+    <div class="topbar">
+      <span class="logo">VED AI</span>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="pill">${d.total} students</span>
+        <button class="ghost-btn" id="reset-btn">Upload CSV</button>
+      </div>
+    </div>
+    <div class="tabbar" id="tabbar">
+      ${TABS.map((t,i) => `<button class="tab ${S.tab===i?"on":""}" data-i="${i}">${t}</button>`).join("")}
+    </div>
+    <div class="content up" id="tab-pane"></div>`;
+
+  document.getElementById("reset-btn").onclick = () => { S = {phase:"upload",data:null,tab:0,progress:"",err:null}; render(); };
+  document.getElementById("tabbar").querySelectorAll(".tab").forEach(btn => {
+    btn.onclick = () => { S.tab = +btn.dataset.i; renderDash(app); };
+  });
+
+  const pane = document.getElementById("tab-pane");
+  [tabExec, tabCohorts, tabNodes, tabTriggers, tabInsights][S.tab](pane, d);
+}
+
+/* ── TAB: EXECUTIVE ─────────────────────────────────────────── */
+function tabExec(pane, d) {
+  const get = dim => (d.executive||[]).find(r=>r.dimension===dim);
+  pane.innerHTML = `
+    <div class="headline-box">
+      <span style="color:var(--purple);font-weight:600;margin-right:8px">Key insight</span>${d.headline}
+    </div>
+    <div class="kpi-row">
+      ${kpi("Total Students", d.total,                "var(--blue)",   "Paid JEE/NEET cohort")}
+      ${kpi("At Risk",        get("At Risk")?.metric||"—",  "var(--red)",    "Need intervention")}
+      ${kpi("Avg Engagement", get("Engagement")?.metric||"—","var(--amber)", "Out of 100")}
+      ${kpi("NPS",            get("NPS")?.metric||"—", "var(--green)",  "Satisfaction score")}
+    </div>
+    <div class="exec-table">
+      <div class="exec-head"><span>Dimension</span><span>Metric</span><span>Key Finding</span></div>
+      ${(d.executive||[]).map((row,i) => `
+        <div class="exec-row" style="${i%2?"background:rgba(15,29,48,.5)":""}">
+          <div class="exec-dim">${row.dimension}</div>
+          <div>
+            <span class="metric-badge" style="color:${STATUS_COLOR[row.status]||"var(--text)"};background:${(STATUS_COLOR[row.status]||"#888")}22">
+              ${row.metric}
+            </span>
+          </div>
+          <div class="exec-find">${row.finding}</div>
+        </div>`).join("")}
+    </div>`;
+}
+function kpi(label, val, color, sub) {
+  return `<div class="kpi">
+    <div class="kpi-label">${label}</div>
+    <div class="kpi-val" style="color:${color}">${val}</div>
+    <div class="kpi-sub">${sub}</div>
+  </div>`;
+}
+
+/* ── TAB: COHORTS ────────────────────────────────────────────── */
+function tabCohorts(pane, d) {
+  const cohorts = d.cohorts||[];
+  pane.innerHTML = `
+    <div class="section-label">Distribution — ${d.total} students</div>
+    <div class="cbar">
+      ${cohorts.map(c => `<div class="cseg" style="flex:${c.pct};background:${c.color};opacity:.85" title="${c.label}: ${c.pct}%">
+        <span style="font-size:10px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)">${c.pct}%</span>
+      </div>`).join("")}
+    </div>
+    <div style="display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap">
+      ${cohorts.map(c => `<div style="display:flex;align-items:center;gap:6px">
+        <div style="width:10px;height:10px;border-radius:3px;background:${c.color}"></div>
+        <span style="font-size:11px;color:var(--muted)">${c.label}</span>
+      </div>`).join("")}
+    </div>
+    <div class="cohort-grid">
+      ${cohorts.map(c => `
+        <div class="cohort-card" style="background:${c.color}10;border-color:${c.color}30;border-left:3px solid ${c.color}">
+          <div class="cohort-pct" style="color:${c.color}">${c.pct}%</div>
+          <div class="cohort-name" style="color:${c.color}">${c.count} students · ${c.label}</div>
+          <div class="cohort-desc">${c.desc}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${c.pct}%;background:${c.color}"></div></div>
+        </div>`).join("")}
+    </div>`;
+}
+
+/* ── TAB: NODES ──────────────────────────────────────────────── */
+function tabNodes(pane, d) {
+  const nodes = d.node_status||[];
+  const cats  = [...new Set(nodes.map(n=>n.category))];
+  pane.innerHTML = cats.map(cat => {
+    const cc = CAT_COLOR[cat]||"var(--purple)";
+    return `
+      <div style="margin-bottom:24px">
+        <div class="section-label" style="color:${cc}">${cat} nodes</div>
+        <div class="node-grid">
+          ${nodes.filter(n=>n.category===cat).map(n => {
+            const cf = CONF[n.confidence]||{color:"var(--muted)",label:"—"};
+            return `<div class="node-card">
+              <div style="display:flex;align-items:center;margin-bottom:10px">
+                <span class="node-name">${n.node}</span>
+                <span class="badge" style="background:${cf.color}22;color:${cf.color};border:.5px solid ${cf.color}44">${cf.label}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:3px">
+                <div class="bar-track" style="flex:1"><div class="bar-fill" style="width:${n.data_pct}%;background:${cf.color}"></div></div>
+                <span style="font-size:14px;font-weight:600;color:${cf.color};min-width:36px;text-align:right">${n.data_pct}%</span>
+              </div>
+              <div style="font-size:9.5px;color:var(--muted)">Data coverage</div>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+/* ── TAB: TRIGGERS ───────────────────────────────────────────── */
+function tabTriggers(pane, d) {
+  const triggers = [...(d.triggers||[])].sort((a,b)=>b.fires_for_pct-a.fires_for_pct);
+  const pc = v => v>=35?"var(--red)":v>=18?"var(--amber)":"var(--green)";
+  pane.innerHTML = triggers.map(t => `
+    <div class="trigger-card">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <span class="trig-name">${t.trigger}</span>
+          <span class="badge" style="background:${(GROUP_COLOR[t.group]||"#888")}22;color:${GROUP_COLOR[t.group]||"#888"};border:.5px solid ${(GROUP_COLOR[t.group]||"#888")}44">${t.group}</span>
+        </div>
+        <div class="trig-cond">When: ${t.condition}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:10.5px;color:var(--muted)">VED tone</span>
+          <span class="badge" style="background:${(TONE_COLOR[t.tone]||"#888")}22;color:${TONE_COLOR[t.tone]||"#888"};border:.5px solid ${(TONE_COLOR[t.tone]||"#888")}44">${t.tone}</span>
+        </div>
+      </div>
+      <div>
+        <div class="trig-pct"  style="color:${pc(t.fires_for_pct)}">${t.fires_for_pct}%</div>
+        <div class="trig-count" style="color:${pc(t.fires_for_pct)}">${t.fires_for} students</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${t.fires_for_pct}%;background:${pc(t.fires_for_pct)}"></div></div>
+      </div>
+    </div>`).join("");
+}
+
+/* ── TAB: INSIGHTS ───────────────────────────────────────────── */
+function tabInsights(pane, d) {
+  pane.innerHTML = `
+    <div style="font-size:12px;color:var(--muted);margin-bottom:18px">AI-synthesised observations from cohort patterns</div>
+    ${(d.insights||[]).map((ins,i) => `
+      <div class="insight-card">
+        <div class="insight-num">${i+1}</div>
+        <div class="insight-text">${ins}</div>
+      </div>`).join("")}`;
+}
+
+/* ── BOOT ────────────────────────────────────────────────────── */
+render();
+</script>
+</body>
+</html>
