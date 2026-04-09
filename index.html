@@ -256,6 +256,8 @@ function renderUpload(app) {
       ${S.err ? `<div style="color:var(--red);font-size:12px;margin-top:14px">${S.err}</div>` : ""}
       <div style="font-size:12px;color:var(--muted);margin:20px 0 12px">or load sample data instantly</div>
       <button class="demo-btn" id="demo-btn">Load demo — 878 JEE/NEET students</button>
+      <a href="simulation.html" style="margin-top:12px;font-size:11px;color:var(--purple);opacity:.7;text-decoration:none;letter-spacing:.03em">⚡ Jump to Trigger Simulation →</a>
+      <a href="templates.html" style="margin-top:6px;font-size:11px;color:var(--teal);opacity:.7;text-decoration:none;letter-spacing:.03em">📱 WhatsApp Template Library →</a>
     </div>`;
 
   document.getElementById("demo-btn").onclick = () => { S = {...S, phase:"dashboard", data:DEMO, tab:0}; render(); };
@@ -341,6 +343,8 @@ function renderDash(app) {
       <span class="logo">VED AI</span>
       <div style="display:flex;gap:10px;align-items:center">
         <span class="pill">${d.total} students</span>
+        <a href="simulation.html" style="text-decoration:none"><button class="ghost-btn">⚡ Trigger Sim</button></a>
+        <a href="templates.html" style="text-decoration:none"><button class="ghost-btn">📱 Templates</button></a>
         <button class="ghost-btn" id="reset-btn">Upload CSV</button>
       </div>
     </div>

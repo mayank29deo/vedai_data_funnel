@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VED AI — Trigger Simulation Engine</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060C18;--panel:#0B1525;--card:#0F1D30;--border:#162438;
+  --purple:#8B7CF8;--teal:#1ECDB5;--green:#2ECC9A;--amber:#F5BC1E;
+  --red:#F06060;--blue:#5BA8FF;--pink:#E06EAA;
+  --text:#C8DCF0;--muted:#4A6580;--faint:#0E1B2C;
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit}
+a{text-decoration:none}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px rgba(139,124,248,.25)}}
+@keyframes typingBounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+@keyframes nodeActive{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px rgba(139,124,248,.35)}}
+@keyframes countUp{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
+/* ── TOP BAR ── */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;gap:14px;
+  height:52px;padding:0 24px;
+  background:var(--bg);border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.logo{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.35em;color:var(--purple);white-space:nowrap}
+.sim-badge{
+  font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;
+  background:rgba(245,188,30,.07);border:1px solid rgba(245,188,30,.25);
+  color:var(--amber);letter-spacing:.05em;white-space:nowrap;
+}
+.back-btn{
+  margin-left:auto;font-size:11px;padding:5px 12px;border-radius:7px;
+  border:1px solid var(--border);color:var(--muted);transition:all .15s;white-space:nowrap;
+}
+.back-btn:hover{border-color:var(--purple);color:var(--purple)}
+
+/* ── IMPACT STRIP ── */
+.impact-strip{
+  background:var(--panel);border-bottom:1px solid var(--border);
+  padding:11px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+  flex-shrink:0;
+}
+.impact-label{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.impact-meter-wrap{flex:1;min-width:160px;max-width:360px}
+.impact-meter{height:8px;background:var(--faint);border-radius:99px;overflow:hidden}
+.impact-fill{height:100%;border-radius:99px;transition:width 1.1s cubic-bezier(.4,0,.2,1)}
+.impact-count{font-size:21px;font-weight:500;line-height:1;white-space:nowrap}
+.impact-meta{font-size:10.5px;color:var(--muted);margin-top:2px}
+.status-pill{
+  display:flex;align-items:center;gap:6px;margin-left:auto;
+  font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;
+  border:1px solid var(--border);background:var(--faint);white-space:nowrap;
+}
+.live-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* ── 3-PANEL LAYOUT ── */
+.sim-layout{
+  display:grid;
+  grid-template-columns:260px 1fr 350px;
+  height:calc(100vh - 52px - 49px);
+  overflow:hidden;
+}
+.panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.panel:last-child{border-right:none}
+.panel-head{
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.panel-title{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+/* ── LEFT: TRIGGER LIST ── */
+.trigger-scroll{flex:1;overflow-y:auto;padding:8px}
+.trig-item{
+  padding:11px 12px;border-radius:10px;cursor:pointer;
+  border:1px solid transparent;transition:all .15s;margin-bottom:4px;
+}
+.trig-item:hover{background:var(--panel);border-color:var(--border)}
+.trig-item.active{background:rgba(139,124,248,.07);border-color:rgba(139,124,248,.28)}
+.trig-item.firing{animation:glow .9s ease infinite}
+.trig-row1{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.trig-icon{font-size:15px;flex-shrink:0}
+.trig-name{font-size:12px;font-weight:500;flex:1}
+.trig-row2{display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.pill{font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:20px}
+.trig-cond{font-size:9.5px;color:var(--muted);line-height:1.45}
+.fire-btn{
+  margin:10px 12px 12px;padding:11px;border-radius:10px;
+  font-size:13px;font-weight:600;background:var(--purple);color:#fff;
+  transition:all .2s;text-align:center;border:none;flex-shrink:0;
+}
+.fire-btn:hover:not(:disabled){background:#9d8ff9;transform:translateY(-1px);box-shadow:0 4px 14px rgba(139,124,248,.3)}
+.fire-btn:active:not(:disabled){transform:none}
+.fire-btn:disabled{background:var(--border);color:var(--muted);transform:none;cursor:not-allowed}
+
+/* ── CENTER: PIPELINE ── */
+.pipeline-scroll{flex:1;overflow-y:auto;padding:20px 20px 0}
+.p-node{display:flex;gap:14px;position:relative}
+.p-col{display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:36px}
+.p-circle{
+  width:36px;height:36px;border-radius:50%;border:2px solid var(--border);
+  background:var(--card);display:flex;align-items:center;justify-content:center;
+  font-size:14px;transition:all .5s;position:relative;z-index:1;flex-shrink:0;
+}
+.p-circle.active{border-color:var(--purple);background:rgba(139,124,248,.1);animation:nodeActive 1.2s ease infinite}
+.p-circle.done{border-color:var(--green);background:rgba(46,204,154,.07);color:var(--green);font-size:13px;font-weight:700}
+.p-line{width:2px;flex:1;min-height:32px;background:var(--border);transition:background .5s}
+.p-line.active{background:linear-gradient(to bottom,var(--purple),var(--border))}
+.p-line.done{background:var(--green)}
+.p-body{padding:6px 0 32px;flex:1;min-width:0}
+.p-label{font-size:13px;font-weight:500;margin-bottom:2px;transition:color .3s}
+.p-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.p-status{font-size:10px;margin-top:4px;font-family:'DM Mono',monospace}
+.p-status.running{color:var(--amber);animation:pulse 1s ease infinite}
+.p-status.done{color:var(--green)}
+
+.terminal{
+  background:var(--faint);border-top:1px solid var(--border);
+  padding:12px 14px;font-family:'DM Mono',monospace;font-size:10.5px;
+  height:180px;overflow-y:auto;flex-shrink:0;
+}
+.log-line{margin-bottom:2px;line-height:1.55}
+.log-line.info{color:var(--muted)}
+.log-line.ok{color:var(--green)}
+.log-line.warn{color:var(--amber)}
+.log-line.err{color:var(--red)}
+.log-line.hi{color:var(--purple)}
+
+/* ── RIGHT: WHATSAPP ── */
+.wa-toggle{display:flex;gap:3px;background:var(--faint);padding:3px;border-radius:7px}
+.wa-tab{padding:4px 11px;border-radius:5px;font-size:11px;font-weight:500;color:var(--muted);transition:all .15s}
+.wa-tab.on{background:var(--card);color:var(--text)}
+.wa-tab:hover:not(.on){color:var(--text)}
+
+/* PHONE */
+.phone-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;min-height:0}
+.phone{
+  width:264px;flex-shrink:0;
+  border-radius:34px;overflow:hidden;
+  border:8px solid #181830;
+  box-shadow:0 20px 60px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,255,255,.04);
+  display:flex;flex-direction:column;
+  background:#0d1418;
+  height:min(540px, calc(100vh - 52px - 49px - 32px));
+}
+.phone-notch{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:90px;height:24px;background:#181830;border-radius:0 0 14px 14px;z-index:5;
+}
+.phone-inner{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.wa-hdr{
+  background:#202c33;padding:36px 12px 9px;
+  display:flex;align-items:center;gap:9px;flex-shrink:0;
+}
+.wa-av{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,#8B7CF8,#1ECDB5);
+}
+.wa-av.teacher{background:linear-gradient(135deg,#F06060,#F5BC1E)}
+.wa-cn{flex:1;min-width:0}
+.wa-name{font-size:12.5px;font-weight:600;color:#e9edef}
+.wa-status{font-size:9.5px;color:#8696a0;margin-top:1px}
+.wa-icons{color:#8696a0;font-size:14px;display:flex;gap:12px}
+.wa-msgs{flex:1;overflow-y:auto;padding:8px 9px 5px;background:#0d1418}
+.wa-msgs::-webkit-scrollbar{width:2px}
+.wa-msgs::-webkit-scrollbar-thumb{background:#2a3942}
+.wa-date{text-align:center;margin:6px 0 10px}
+.wa-date span{background:#182229;color:#8696a0;font-size:9.5px;padding:3px 9px;border-radius:7px}
+.bw{display:flex;margin-bottom:2px}
+.bw.out{justify-content:flex-end}
+.bw.in{justify-content:flex-start}
+.bubble{
+  max-width:90%;padding:7px 10px 16px;border-radius:8px;
+  font-size:11.5px;line-height:1.55;color:#e9edef;position:relative;
+  word-break:break-word;animation:slideIn .3s ease both;
+}
+.bw.in .bubble{background:#202c33;border-radius:8px 8px 8px 2px}
+.bw.out .bubble{background:#005c4b;border-radius:8px 8px 2px 8px}
+.btime{position:absolute;bottom:3px;right:9px;font-size:8.5px;color:#8696a0;white-space:nowrap;display:flex;align-items:center;gap:3px}
+.ticks{color:#53bdeb}
+.typing-bubble{background:#202c33;border-radius:8px 8px 8px 2px;padding:9px 12px;display:inline-flex;gap:4px;align-items:center;margin-bottom:6px}
+.tdot{width:6px;height:6px;border-radius:50%;background:#8696a0}
+.tdot:nth-child(1){animation:typingBounce 1.3s ease infinite 0s}
+.tdot:nth-child(2){animation:typingBounce 1.3s ease infinite .18s}
+.tdot:nth-child(3){animation:typingBounce 1.3s ease infinite .36s}
+.wa-inp{background:#202c33;padding:7px 9px;display:flex;align-items:center;gap:7px;flex-shrink:0}
+.wa-inp-fake{flex:1;background:#2a3942;border-radius:20px;padding:7px 13px;font-size:10.5px;color:#8696a0}
+.wa-mic{width:36px;height:36px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0}
+
+/* STUDENT SELECTOR */
+.student-bar{padding:8px 12px;border-top:1px solid var(--border);flex-shrink:0}
+.student-bar-label{font-size:9px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.student-pills{display:flex;gap:4px;flex-wrap:wrap}
+.spill{font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all .15s}
+.spill.on{border-color:var(--purple);color:var(--purple);background:rgba(139,124,248,.08)}
+.spill:hover:not(.on){border-color:var(--muted);color:var(--text)}
+
+/* TEACHER DIGEST */
+.teacher-view{flex:1;overflow-y:auto;padding:14px}
+.tc{border-radius:12px;overflow:hidden;border:1px solid rgba(139,124,248,.2);margin-bottom:12px}
+.tc-head{background:rgba(139,124,248,.08);padding:10px 14px;display:flex;align-items:center;gap:9px;border-bottom:1px solid rgba(139,124,248,.15)}
+.tc-body{padding:10px 14px}
+.tc-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--faint);font-size:11px;animation:slideIn .35s ease both}
+.tc-row:last-child{border-bottom:none}
+.tc-rank{width:17px;height:17px;border-radius:50%;background:var(--faint);display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:700;color:var(--muted);flex-shrink:0}
+.tc-name{flex:1;font-weight:500}
+.tc-flag{font-size:9.5px;padding:2px 6px;border-radius:4px}
+.tc-actions{display:flex;gap:6px;margin-top:10px}
+.tc-btn{flex:1;padding:7px 6px;border-radius:7px;font-size:10.5px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.tc-btn:hover{filter:brightness(1.15)}
+.sig-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--faint);font-size:11px}
+.sig-row:last-child{border-bottom:none}
+
+/* EMPTY STATES */
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:var(--muted)}
+.empty-icon{font-size:34px;margin-bottom:4px}
+
+/* URGENT BANNER */
+.urgent-banner{background:rgba(240,96,96,.07);border:1px solid rgba(240,96,96,.25);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:var(--red);font-weight:600}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ═══════════════════════════════════════════════════════
+   DATA LAYER
+═══════════════════════════════════════════════════════ */
+
+const STUDENTS = [
+  {
+    id:0, name:"Arjun Sharma",  first:"Arjun",  batch:"JEE Adv '25", subject:"Physics",
+    days_inactive:5,  prev_streak:8,  score:34, study_hrs:6.2,
+    stress:87, emi_overdue:0, proficiency:34, quiz_acc:31,
+    replays:142, attendance:18, burnout:true,  risk_flags:2,
+    renewal_days:22, completion_drop:60, weak_sub:"Chemistry", strong_sub:"Mathematics"
+  },
+  {
+    id:1, name:"Priya Mehta",   first:"Priya",  batch:"NEET '25", subject:"Chemistry",
+    days_inactive:7,  prev_streak:12, score:28, study_hrs:7.1,
+    stress:91, emi_overdue:0, proficiency:28, quiz_acc:24,
+    replays:198, attendance:12, burnout:true,  risk_flags:3,
+    renewal_days:45, completion_drop:30, weak_sub:"Physics", strong_sub:"Biology"
+  },
+  {
+    id:2, name:"Rahul Singh",   first:"Rahul",  batch:"JEE Mains '25", subject:"Mathematics",
+    days_inactive:3,  prev_streak:0,  score:41, study_hrs:5.8,
+    stress:45, emi_overdue:12, proficiency:41, quiz_acc:38,
+    replays:67, attendance:41, burnout:false, risk_flags:3,
+    renewal_days:15, completion_drop:55, weak_sub:"Chemistry", strong_sub:"Mathematics"
+  },
+  {
+    id:3, name:"Anjali Patel",  first:"Anjali", batch:"NEET '25", subject:"Biology",
+    days_inactive:12, prev_streak:3,  score:22, study_hrs:0.8,
+    stress:62, emi_overdue:0, proficiency:22, quiz_acc:19,
+    replays:34, attendance:9,  burnout:false, risk_flags:4,
+    renewal_days:8,  completion_drop:72, weak_sub:"Chemistry", strong_sub:"Biology"
+  }
+];
+
+const TRIGGERS = [
+  {
+    id:"silent_drop",  icon:"🔇", name:"Silent Drop Alert",
+    fires_pct:49, fires_n:430, group:"Engagement", tone:"Friend",
+    color:"#1ECDB5",
+    condition:"Days inactive > 3 AND prev streak ≥ 5",
+    desc:"Students who broke an active streak",
+    p_desc:"Scanning activity timelines for streak-break patterns"
+  },
+  {
+    id:"recovery",     icon:"📈", name:"Recovery Story",
+    fires_pct:35, fires_n:307, group:"Academic", tone:"Parent",
+    color:"#8B7CF8",
+    condition:"Overall proficiency < 40%",
+    desc:"Students needing a comeback narrative",
+    p_desc:"Matching cohort to recovery story archetypes"
+  },
+  {
+    id:"effort",       icon:"⚡", name:"Effort vs Outcome",
+    fires_pct:28, fires_n:246, group:"Academic", tone:"Mentor",
+    color:"#F5BC1E",
+    condition:"Study hours high AND proficiency flat/declining",
+    desc:"Hard workers with no score movement",
+    p_desc:"Correlating study hrs against score velocity"
+  },
+  {
+    id:"burnout",      icon:"🔥", name:"Burnout Intervention",
+    fires_pct:10, fires_n:88,  group:"Health",    tone:"Parent",
+    color:"#E06EAA",
+    condition:"Burnout risk = TRUE AND engagement drop detected",
+    desc:"Overworked students with stress signals",
+    p_desc:"Analyzing study pattern + Health node data"
+  },
+  {
+    id:"financial",    icon:"💳", name:"Financial Stress Alert",
+    fires_pct:18, fires_n:158, group:"Monetary",  tone:"Parent",
+    color:"#5BA8FF",
+    condition:"EMI overdue ≥ 7 days OR payment failed",
+    desc:"Students with payment pressure signals",
+    p_desc:"Cross-referencing Monetary node + academic drop"
+  },
+  {
+    id:"consistency",  icon:"🏆", name:"Consistency Reinforcer",
+    fires_pct:12, fires_n:105, group:"Academic",  tone:"Coach",
+    color:"#2ECC9A",
+    condition:"Study streak ≥ 5 days improving WoW",
+    desc:"Momentum builders to celebrate and push",
+    p_desc:"Identifying week-over-week streak leaders"
+  },
+  {
+    id:"strength",     icon:"💪", name:"Strength Amplifier",
+    fires_pct:15, fires_n:132, group:"Academic",  tone:"Sibling",
+    color:"#F5BC1E",
+    condition:"Subject A > 70% AND Subject B < 40%",
+    desc:"Subject asymmetry — use strength to bridge gap",
+    p_desc:"Mapping inter-subject performance vectors"
+  },
+  {
+    id:"renewal",      icon:"⏳", name:"Renewal Risk Flag",
+    fires_pct:9,  fires_n:79,  group:"Monetary",  tone:"—",
+    color:"#5BA8FF",
+    condition:"Renewal < 30 days AND completion drop > 50%",
+    desc:"Churn risk — renewal window closing",
+    p_desc:"Running renewal probability model"
+  },
+  {
+    id:"escalation",   icon:"🚨", name:"Human Escalation",
+    fires_pct:8,  fires_n:70,  group:"Risk",      tone:"—",
+    color:"#F06060",
+    condition:"Risk flags ≥ 3 persisting > 3 days",
+    desc:"Multi-flag risk — human call required",
+    p_desc:"Aggregating multi-signal risk priority scores"
+  }
+];
+
+const PIPELINE = [
+  {icon:"📥", label:"Data Ingestion",        desc:"Student profiles loaded into pipeline"},
+  {icon:"🔍", label:"Rule Engine",           desc:"Scanning trigger conditions across cohort"},
+  {icon:"🤖", label:"VED AI Generator",      desc:"Claude crafting tone-matched messages"},
+  {icon:"📐", label:"Template Renderer",     desc:"Injecting student-specific variables"},
+  {icon:"📱", label:"WhatsApp Business API", desc:"Queuing batch dispatch to recipients"},
+  {icon:"✅", label:"Delivery Confirmed",    desc:"Messages delivered + teacher notified"}
+];
+
+/* ═══════════════════════════════════════════════════════
+   MESSAGE TEMPLATES
+═══════════════════════════════════════════════════════ */
+
+function getTime(offsetMin = 0) {
+  const d = new Date(Date.now() + offsetMin * 60000);
+  return d.toLocaleTimeString("en-IN", {hour:"2-digit", minute:"2-digit"});
+}
+
+function msgs(triggerId, s) {
+  const t0 = getTime(0), t1 = getTime(1), t2 = getTime(2), t3 = getTime(3);
+  const M = (text, time) => ({text, time});
+
+  switch(triggerId) {
+    case "silent_drop": return [
+      M(`Hey ${s.first} 👋`, t0),
+      M(`I noticed you haven't opened the app in ${s.days_inactive} days. You were on a ${Math.max(s.prev_streak,3)}-day streak before this — one of the better ones in your batch.`, t0),
+      M(`Is everything okay? No pressure to explain. Just checking in. 🙂`, t1),
+      M(`Your ${s.subject} test is 6 days away and I already have a 3-session catch-up plan ready.\n\nIt's literally just waiting for you. Want me to send it?`, t2),
+    ];
+
+    case "recovery": return [
+      M(`Hi ${s.first}, this is your VED AI. I want to share something with you.`, t0),
+      M(`Your ${s.subject} proficiency is at *${s.proficiency}%* right now. I know seeing that number written out is hard.`, t0),
+      M(`Last year, one of our students — Meera from Pune — was at 31% in Chemistry at this exact stage. She felt completely stuck and invisible in her batch.\n\nShe scored *89% in NEET*. Here's what she did 👇`, t1),
+      M(`She stopped trying to cover everything. She picked 3 chapters she almost understood — and made them perfect.\n\nI've found yours: *Equilibrium, Electrochemistry, Coordination Compounds.* These 3 carry 22 marks in NEET.\n\nCan we start with just 40 minutes today?`, t2),
+    ];
+
+    case "effort": return [
+      M(`${s.first}, something interesting in your data today.`, t0),
+      M(`You're putting in *${s.study_hrs} hours a day* — that's top 15% of your entire batch. Genuinely impressive effort.`, t1),
+      M(`But your quiz accuracy has been flat at *${s.quiz_acc}%* for 3 weeks. The effort is completely real. The method just needs one small reset.`, t1),
+      M(`I tracked it: in ${s.subject} you're spending ~2.5hrs daily on practice but skipping error review. You're practicing — but you might be re-practicing the same mistakes.\n\nFor just 3 days, let's try 45 min only — but we do it together, problem by problem. Deal? 🤝`, t2),
+    ];
+
+    case "burnout": return [
+      M(`${s.first}, I need to say something as your VED parent today.`, t0),
+      M(`*${s.study_hrs} hours a day, every single day for 2 weeks.* That kind of commitment is rare. I genuinely mean that.`, t1),
+      M(`But your stress signals are at *${s.stress}/100*. Your quiz accuracy dropped 8% this week. Your brain is running on empty right now.`, t1),
+      M(`Take *tomorrow completely off.*\n\nI know that sounds terrifying before exams. But rest is not the opposite of preparation — it IS preparation. Champions don't skip recovery days. That's how they win.\n\n💙 I'll be here on Day After with a sharp, focused plan.`, t2),
+    ];
+
+    case "financial": return [
+      M(`Hi ${s.first}, this is a private message from your VED AI.`, t0),
+      M(`I noticed there's a payment pending for ${s.emi_overdue > 0 ? s.emi_overdue + ' days' : 'your account'}. I want you to know clearly — *your education is not at risk.* We have options.`, t1),
+      M(`Here's what you can do right now:\n\n1️⃣ Request a 15-day extension — no penalty\n2️⃣ Check if you qualify for our Need-Based Scholarship\n3️⃣ Talk to a fee counselor — completely confidential\n\nWhich would you like help with?`, t2),
+    ];
+
+    case "consistency": return [
+      M(`${s.first}! 🏆`, t0),
+      M(`You're on a *${Math.max(s.prev_streak,5)}-day streak* and your scores are moving in the right direction. Your batch rank improved *12 spots* this week.`, t1),
+      M(`This is genuinely what separates top 1% from everyone else. Not talent — *consistency.*\n\nYou're already doing it. 🔥`, t1),
+      M(`Next milestone: ${Math.max(s.prev_streak,5) + 5} days. You're ${5} away.\n\nKeep going. I'm watching every session. 👀`, t2),
+    ];
+
+    case "strength": return [
+      M(`Hey ${s.first}, quick insight from your data.`, t0),
+      M(`You're *quietly destroying ${s.strong_sub}*. Like, genuinely — top quartile in your batch. I don't think you even realize how strong you are there.`, t1),
+      M(`Here's the interesting part: the reasoning patterns that make you strong in ${s.strong_sub}? They *directly transfer* to ${s.weak_sub}.\n\nSame brain. Just different vocabulary.`, t2),
+      M(`I can show you the exact bridge between the two. It would take 1 session and I think it would unlock ${s.weak_sub} for you.\n\nWant to see the connection? 🧩`, t2),
+    ];
+
+    case "renewal": return [
+      M(`Hi ${s.first}, a heads-up from your VED AI.`, t0),
+      M(`Your course access renews in *${s.renewal_days} days.* I wanted to make sure you don't lose momentum right before the exam.`, t1),
+      M(`You've already invested *${s.replays} replay hours* into this. The next 3 modules are the heaviest exam-weight ones — I'd hate for a technicality to interrupt your prep.`, t2),
+      M(`I can connect you with your course counselor directly. They'll sort it out in one call.\n\nJust reply *YES* and I'll arrange it.`, t2),
+    ];
+
+    case "escalation": return [
+      M(`Hi ${s.first}, this is your assigned mentor at Vedantu.`, t0),
+      M(`I've been looking at your profile and I want to have a *real conversation* — not automated, just us.`, t1),
+      M(`You have *${s.risk_flags} flags* in your dashboard right now. I don't want to send another automated message. I want to understand what's actually going on.`, t2),
+      M(`Can we do a 10-minute call today? I will work around your schedule completely.\n\nThis isn't a formal check-in — I just genuinely want to help. 🙏`, t3),
+    ];
+
+    default: return [];
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   TEACHER DIGEST DATA
+═══════════════════════════════════════════════════════ */
+
+function teacherDigest(triggerId, trig) {
+  const urgent = ["burnout","escalation","financial"].includes(triggerId);
+  const rows = STUDENTS.map(s => {
+    const flags = {
+      silent_drop:  {f:`${s.days_inactive}d inactive`, s:`Streak was ${Math.max(s.prev_streak,3)}d`},
+      recovery:     {f:`${s.proficiency}% proficiency`, s:`${s.quiz_acc}% quiz acc`},
+      effort:       {f:`${s.study_hrs}h/day avg`, s:`Acc flat at ${s.quiz_acc}%`},
+      burnout:      {f:`Stress: ${s.stress}/100`, s:`${s.study_hrs}h/day`},
+      financial:    {f:`EMI ${s.emi_overdue > 0 ? s.emi_overdue+'d' : 'pending'}`, s:`Renewal: ${s.renewal_days}d`},
+      consistency:  {f:`Streak: ${Math.max(s.prev_streak,5)}d`, s:`Rank +12 ↑`},
+      strength:     {f:`${s.strong_sub}: 72%`, s:`${s.weak_sub}: ${s.quiz_acc}%`},
+      renewal:      {f:`Renews in ${s.renewal_days}d`, s:`${s.completion_drop}% drop`},
+      escalation:   {f:`${s.risk_flags} risk flags`, s:`${s.attendance}% attend`},
+    }[triggerId] || {f:"Triggered", s:`${s.score}%`};
+    return {name: s.name, batch: s.batch, flag: flags.f, score: flags.s};
+  });
+
+  const actions = {
+    silent_drop:  {a:["View Full List","Mark Batch Contacted"], c:["#1ECDB5","#202c33"]},
+    recovery:     {a:["Schedule Group Session","Flag for Counseling"], c:["#8B7CF8","#202c33"]},
+    effort:       {a:["Assign Method Coach","Review Batch Study Plans"], c:["#F5BC1E","#202c33"]},
+    burnout:      {a:["Call Top 3 Now","Send Wellness Session"], c:["#F06060","#E06EAA"]},
+    financial:    {a:["Alert Fee Counselor","Apply Extensions"], c:["#5BA8FF","#202c33"]},
+    consistency:  {a:["Highlight in Class","Set Batch Challenge"], c:["#2ECC9A","#202c33"]},
+    strength:     {a:["Design Bridge Session","Update Weak Subject Plan"], c:["#F5BC1E","#202c33"]},
+    renewal:      {a:["Priority Call List","Offer Extension"], c:["#5BA8FF","#F06060"]},
+    escalation:   {a:["Call Now — URGENT","Assign Counselor"], c:["#F06060","#5BA8FF"]},
+  }[triggerId] || {a:["View Details","Mark Handled"], c:["#8B7CF8","#202c33"]};
+
+  const signals = [
+    {l:"Students triggered", v: trig.fires_n.toLocaleString(), c: trig.color},
+    {l:"Trigger group",      v: trig.group,                    c: trig.color},
+    {l:"VED tone used",      v: trig.tone === "—" ? "Direct/Urgent" : trig.tone, c:"var(--purple)"},
+    {l:"Next check-in",      v: urgent ? "Today — call required" : "48h response window", c: urgent ? "var(--red)" : "var(--green)"},
+  ];
+
+  return {urgent, rows, actions, signals};
+}
+
+/* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+
+let S = {
+  trigId:    null,   // selected trigger id
+  studentIdx:0,      // selected student index
+  waView:    "student",
+  phase:     "idle", // idle | firing | done
+  step:      -1,     // pipeline step (-1 = none)
+  logs:      [],
+  messages:  [],
+  teacherUp: false,
+};
+
+/* ═══════════════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════════════ */
+
+function render() {
+  const trig    = S.trigId ? TRIGGERS.find(t => t.id === S.trigId) : null;
+  const student = STUDENTS[S.studentIdx];
+  document.getElementById("root").innerHTML = `
+    ${rTopbar()}
+    ${rImpact(trig)}
+    <div class="sim-layout">
+      ${rTriggerPanel(trig)}
+      ${rPipelinePanel(trig)}
+      ${rWAPanel(trig, student)}
+    </div>`;
+  bindHandlers();
+}
+
+function rTopbar() {
+  return `<div class="topbar">
+    <span class="logo">VED AI</span>
+    <span class="sim-badge">⚡ TRIGGER SIMULATION ENGINE</span>
+    <a href="templates.html"><button class="back-btn" style="margin-right:6px">📱 Templates</button></a>
+    <a href="index.html"><button class="back-btn">← Analytics Dashboard</button></a>
+  </div>`;
+}
+
+function rImpact(trig) {
+  const pct   = trig ? trig.fires_pct : 0;
+  const n     = trig ? trig.fires_n : 0;
+  const color = trig ? trig.color : "var(--muted)";
+  const dotColor = S.phase==="firing" ? "var(--amber)" : S.phase==="done" ? "var(--green)" : "var(--muted)";
+  const dotAnim  = S.phase==="firing" ? "animation:pulse .9s ease infinite" : "";
+  const statusTxt = S.phase==="firing" ? "Firing…" : S.phase==="done" ? `${n.toLocaleString()} dispatched` : "Idle";
+  return `<div class="impact-strip">
+    <span class="impact-label">Cohort Impact</span>
+    <div class="impact-meter-wrap">
+      <div class="impact-meter">
+        <div class="impact-fill" style="width:${pct}%;background:${color}"></div>
+      </div>
+    </div>
+    <div>
+      <div class="impact-count" style="color:${color}">${n ? n.toLocaleString() : "—"}<span style="font-size:12px;color:var(--muted);font-weight:400;margin-left:5px">students</span></div>
+      <div class="impact-meta">${pct ? pct+"% of cohort will receive this message" : "Select a trigger to see cohort impact"}</div>
+    </div>
+    <div class="status-pill" style="margin-left:auto">
+      <span class="live-dot" style="background:${dotColor};box-shadow:0 0 5px ${dotColor};${dotAnim}"></span>
+      ${statusTxt}
+    </div>
+  </div>`;
+}
+
+function rTriggerPanel(activeTrig) {
+  return `<div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Trigger Library</span>
+      <span style="font-size:10px;color:var(--muted)">${TRIGGERS.length} triggers</span>
+    </div>
+    <div class="trigger-scroll">
+      ${TRIGGERS.map(t => {
+        const pc = t.fires_pct >= 35 ? "var(--red)" : t.fires_pct >= 18 ? "var(--amber)" : "var(--green)";
+        const isActive = activeTrig && activeTrig.id === t.id;
+        return `<div class="trig-item ${isActive?"active":""} ${S.phase==="firing"&&isActive?"firing":""}" data-tid="${t.id}">
+          <div class="trig-row1">
+            <span class="trig-icon">${t.icon}</span>
+            <span class="trig-name">${t.name}</span>
+          </div>
+          <div class="trig-row2">
+            <span class="pill" style="background:${pc}18;color:${pc};border:1px solid ${pc}30">${t.fires_pct}% · ${t.fires_n}</span>
+            <span class="pill" style="background:${t.color}15;color:${t.color};border:1px solid ${t.color}25">${t.group}</span>
+          </div>
+          <div class="trig-cond">${t.condition}</div>
+        </div>`;
+      }).join("")}
+    </div>
+    <button class="fire-btn" id="fire-btn" ${!activeTrig||S.phase==="firing"?"disabled":""}>
+      ${S.phase==="firing" ? "⏳  Firing…" : S.phase==="done" ? "🔄  Fire Again" : "▶  Fire Trigger"}
+    </button>
+  </div>`;
+}
+
+function rPipelinePanel(trig) {
+  const nodesHtml = PIPELINE.map((p, i) => {
+    const st = i < S.step ? "done" : i === S.step ? "active" : "idle";
+    const lc = i === S.step ? "var(--purple)" : st==="done" ? "var(--green)" : "var(--text)";
+    return `<div class="p-node">
+      <div class="p-col">
+        <div class="p-circle ${st}">${st==="done" ? "✓" : p.icon}</div>
+        ${i < PIPELINE.length-1 ? `<div class="p-line ${st==="done"?"done":st==="active"?"active":""}"></div>` : ""}
+      </div>
+      <div class="p-body">
+        <div class="p-label" style="color:${lc}">${p.label}</div>
+        <div class="p-desc">${trig && st!=="idle" && i===1 ? trig.p_desc : p.desc}</div>
+        ${st==="active" ? `<div class="p-status running">▶ Processing…</div>` : ""}
+        ${st==="done"   ? `<div class="p-status done">✓ Complete</div>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+
+  const logsHtml = S.logs.length === 0
+    ? `<div class="log-line info">[system] VED AI Trigger Engine — Ready</div><div class="log-line info">[system] Select a trigger and click ▶ Fire Trigger</div>`
+    : S.logs.map(l => `<div class="log-line ${l.t}">${l.msg}</div>`).join("");
+
+  return `<div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Backend Orchestration</span>
+      ${S.phase==="firing"
+        ? `<span style="font-size:10px;color:var(--amber);animation:pulse .9s infinite">● Live</span>`
+        : S.phase==="done"
+        ? `<span style="font-size:10px;color:var(--green)">● Complete</span>`
+        : `<span style="font-size:10px;color:var(--muted)">● Idle</span>`}
+    </div>
+    <div class="pipeline-scroll">${nodesHtml}</div>
+    <div class="terminal" id="terminal">${logsHtml}</div>
+  </div>`;
+}
+
+function rWAPanel(trig, student) {
+  return `<div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">WhatsApp Preview</span>
+      <div class="wa-toggle">
+        <button class="wa-tab ${S.waView==="student"?"on":""}" id="wt-student">Student</button>
+        <button class="wa-tab ${S.waView==="teacher"?"on":""}" id="wt-teacher">Teacher</button>
+      </div>
+    </div>
+    ${S.waView === "student" ? rStudentPhone(trig, student) : rTeacherView(trig)}
+    ${S.waView === "student" ? rStudentBar() : ""}
+  </div>`;
+}
+
+function rStudentPhone(trig, student) {
+  if (!trig || (S.phase === "idle" && S.messages.length === 0)) {
+    return `<div class="empty-state">
+      <div class="empty-icon">📱</div>
+      <div style="font-size:13px;font-weight:500;color:var(--text)">Student WhatsApp Preview</div>
+      <div style="font-size:11px;line-height:1.65">Select a trigger and click <strong style="color:var(--purple)">▶ Fire Trigger</strong> to see what the student receives on WhatsApp</div>
+    </div>`;
+  }
+
+  const allMsgs = trig ? msgs(trig.id, student) : [];
+  const showTyping = S.phase === "firing" && S.messages.length < allMsgs.length;
+
+  return `<div class="phone-wrap">
+    <div class="phone">
+      <div class="phone-inner">
+        <div class="phone-notch"></div>
+        <div class="wa-hdr">
+          <div class="wa-av">V</div>
+          <div class="wa-cn">
+            <div class="wa-name">VED AI · Vedantu</div>
+            <div class="wa-status">${S.phase==="firing"?"typing…":"online"}</div>
+          </div>
+          <div class="wa-icons"><span>📞</span><span>⋮</span></div>
+        </div>
+        <div class="wa-msgs" id="wa-msgs">
+          <div class="wa-date"><span>Today</span></div>
+          ${S.messages.map((m, i) => `
+            <div class="bw in" style="animation-delay:${i*.04}s">
+              <div class="bubble">${m.text.replace(/\n/g,"<br>").replace(/\*(.*?)\*/g,"<strong>$1</strong>")}
+                <span class="btime">${m.time}</span>
+              </div>
+            </div>`).join("")}
+          ${showTyping ? `<div class="bw in">
+            <div class="typing-bubble">
+              <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
+            </div>
+          </div>` : ""}
+          ${S.phase==="done" && S.messages.length > 0 ? `
+            <div class="bw out" style="margin-top:4px">
+              <div class="bubble" style="font-size:11px;color:#aaa">
+                Thanks 🙏
+                <span class="btime">${getTime(5)}<span class="ticks">✓✓</span></span>
+              </div>
+            </div>` : ""}
+        </div>
+        <div class="wa-inp">
+          <div class="wa-inp-fake">Message</div>
+          <div class="wa-mic">🎙</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function rTeacherView(trig) {
+  if (!trig || S.phase === "idle") {
+    return `<div class="empty-state">
+      <div class="empty-icon">👩‍🏫</div>
+      <div style="font-size:13px;font-weight:500;color:var(--text)">Teacher Digest Preview</div>
+      <div style="font-size:11px;line-height:1.65">After student messages fire, the Master Teacher receives a prioritized action digest with student list and recommended next steps</div>
+    </div>`;
+  }
+
+  if (S.phase === "firing" && !S.teacherUp) {
+    return `<div class="empty-state">
+      <div style="font-size:28px;animation:pulse 1s ease infinite">⏳</div>
+      <div style="font-size:13px;color:var(--amber);font-weight:500">Generating teacher digest…</div>
+      <div style="font-size:11px">Student messages dispatching first</div>
+    </div>`;
+  }
+
+  const d = teacherDigest(trig.id, trig);
+  const uc = d.urgent ? "#F06060" : trig.color;
+
+  return `<div class="teacher-view">
+    ${d.urgent ? `<div class="urgent-banner">🚨 URGENT — Action Required Today</div>` : ""}
+    <div class="tc">
+      <div class="tc-head">
+        <span style="font-size:22px">${trig.icon}</span>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text)">${trig.name} — Batch Digest</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">${trig.fires_n} students · ${trig.group} group</div>
+        </div>
+      </div>
+      <div class="tc-body">
+        <div style="font-size:9px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Priority Students</div>
+        ${d.rows.map((r, i) => `
+          <div class="tc-row" style="animation-delay:${i*.08}s">
+            <div class="tc-rank">${i+1}</div>
+            <div>
+              <div class="tc-name">${r.name}</div>
+              <div style="font-size:9.5px;color:var(--muted)">${r.batch}</div>
+            </div>
+            <span class="tc-flag" style="background:${uc}15;color:${uc};border:.5px solid ${uc}30">${r.flag}</span>
+          </div>`).join("")}
+        <div class="tc-actions">
+          ${d.actions.a.map((a, i) => `
+            <button class="tc-btn" style="background:${d.actions.c[i]}18;color:${d.actions.c[i]};border:1px solid ${d.actions.c[i]}35">${a}</button>`).join("")}
+        </div>
+      </div>
+    </div>
+
+    <div style="background:var(--faint);border-radius:10px;border:1px solid var(--border);padding:12px 14px">
+      <div style="font-size:9px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Trigger Signal Summary</div>
+      ${d.signals.map(r => `
+        <div class="sig-row">
+          <span style="color:var(--muted)">${r.l}</span>
+          <span style="color:${r.c};font-weight:500">${r.v}</span>
+        </div>`).join("")}
+    </div>
+
+    <div style="margin-top:12px;padding:10px 12px;background:rgba(46,204,154,.05);border-radius:8px;border:1px solid rgba(46,204,154,.15);font-size:11px;color:var(--muted);line-height:1.6">
+      <span style="color:var(--green);font-weight:600">⚡ SIMULATION MODE</span> — No real messages were sent. In production, ${trig.fires_n.toLocaleString()} WhatsApp messages + 1 teacher digest would dispatch now.
+    </div>
+  </div>`;
+}
+
+function rStudentBar() {
+  return `<div class="student-bar">
+    <div class="student-bar-label">Preview as student</div>
+    <div class="student-pills">
+      ${STUDENTS.map((s, i) => `
+        <button class="spill ${S.studentIdx===i?"on":""}" data-si="${i}">${s.first}</button>`).join("")}
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   EVENT BINDING
+═══════════════════════════════════════════════════════ */
+
+function bindHandlers() {
+  document.querySelectorAll("[data-tid]").forEach(el => {
+    el.addEventListener("click", () => {
+      if (S.phase === "firing") return;
+      S.trigId    = el.dataset.tid;
+      S.phase     = "idle";
+      S.step      = -1;
+      S.logs      = [];
+      S.messages  = [];
+      S.teacherUp = false;
+      render();
+    });
+  });
+
+  document.getElementById("fire-btn")?.addEventListener("click", () => {
+    if (!S.trigId || S.phase === "firing") return;
+    fireTrigger();
+  });
+
+  document.getElementById("wt-student")?.addEventListener("click", () => { S.waView = "student"; render(); });
+  document.getElementById("wt-teacher")?.addEventListener("click", () => { S.waView = "teacher"; render(); });
+
+  document.querySelectorAll("[data-si]").forEach(el => {
+    el.addEventListener("click", () => {
+      const idx = +el.dataset.si;
+      S.studentIdx = idx;
+      if (S.phase === "done") {
+        const trig = TRIGGERS.find(t => t.id === S.trigId);
+        S.messages = msgs(trig.id, STUDENTS[idx]);
+      } else {
+        S.messages = [];
+      }
+      render();
+      scrollWA();
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════════════
+   ANIMATION ENGINE
+═══════════════════════════════════════════════════════ */
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function log(msg, t = "info") {
+  S.logs.push({msg, t});
+  const term = document.getElementById("terminal");
+  if (term) {
+    const el = document.createElement("div");
+    el.className = `log-line ${t}`;
+    el.textContent = msg;
+    term.appendChild(el);
+    term.scrollTop = term.scrollHeight;
+  }
+}
+
+function scrollWA() {
+  setTimeout(() => {
+    const el = document.getElementById("wa-msgs");
+    if (el) el.scrollTop = el.scrollHeight;
+  }, 60);
+}
+
+function scrollTerm() {
+  setTimeout(() => {
+    const el = document.getElementById("terminal");
+    if (el) el.scrollTop = el.scrollHeight;
+  }, 60);
+}
+
+async function fireTrigger() {
+  const trig    = TRIGGERS.find(t => t.id === S.trigId);
+  const student = STUDENTS[S.studentIdx];
+  if (!trig) return;
+
+  S.phase = "firing"; S.step = -1; S.logs = []; S.messages = []; S.teacherUp = false;
+  render();
+
+  const ts = () => new Date().toLocaleTimeString("en-IN", {hour12:false,hour:"2-digit",minute:"2-digit",second:"2-digit"});
+
+  // ── STEP 0: Data Ingestion ──
+  S.step = 0; render(); scrollTerm();
+  log(`[${ts()}] Pipeline initializing…`);
+  await sleep(550);
+  log(`[${ts()}] 878 student profiles loaded from data lake`, "ok");
+  log(`[${ts()}] Column nodes active: 22 · low-confidence: 3 (Health)`);
+  await sleep(400);
+
+  // ── STEP 1: Rule Engine ──
+  S.step = 1; render(); scrollTerm();
+  log(`[${ts()}] Rule Engine: scanning "${trig.name}"`, "hi");
+  await sleep(450);
+  log(`[${ts()}] Condition → ${trig.condition}`);
+  await sleep(650);
+  log(`[${ts()}] ✓ Matched ${trig.fires_n} students (${trig.fires_pct}% of cohort)`, "ok");
+  log(`[${ts()}] Tone profile: "${trig.tone}" · Group: ${trig.group}`);
+  await sleep(300);
+
+  // ── STEP 2: VED AI Generator ──
+  S.step = 2; render(); scrollTerm();
+  log(`[${ts()}] VED AI Generator: invoking Claude…`, "hi");
+  await sleep(550);
+  log(`[${ts()}] Model: claude-sonnet-4-20250514 · Tone constraint: ${trig.tone}`);
+  await sleep(400);
+  log(`[${ts()}] Generating ${trig.fires_n} personalized messages…`, "warn");
+  await sleep(750);
+  log(`[${ts()}] ✓ Messages generated (~${(trig.fires_n * 480).toLocaleString()} tokens used)`, "ok");
+  await sleep(250);
+
+  // ── STEP 3: Template Renderer ──
+  S.step = 3; render(); scrollTerm();
+  log(`[${ts()}] Template Renderer: injecting student variables`);
+  await sleep(400);
+  log(`[${ts()}] Variables: name · streak · subject · score · days_inactive · batch`);
+  await sleep(400);
+  log(`[${ts()}] ✓ ${trig.fires_n}/${trig.fires_n} messages personalized`, "ok");
+  await sleep(250);
+
+  // ── STEP 4: WhatsApp Business API ──
+  S.step = 4; render(); scrollTerm();
+  log(`[${ts()}] WhatsApp Business API: authenticating…`, "hi");
+  await sleep(350);
+  log(`[${ts()}] Batch queuing: ${trig.fires_n} student messages + 1 teacher digest`);
+  await sleep(550);
+  log(`[${ts()}] Priority: ${trig.group === "Risk" || trig.id === "escalation" ? "URGENT 🚨" : "Normal"}`);
+  await sleep(300);
+  log(`[${ts()}] ✓ Batch queued for dispatch`, "ok");
+  await sleep(300);
+
+  // ── Reveal messages one by one ──
+  const allMsgs = msgs(trig.id, student);
+  for (let i = 0; i < allMsgs.length; i++) {
+    await sleep(850);
+    S.messages.push(allMsgs[i]);
+    render();
+    scrollWA(); scrollTerm();
+  }
+
+  await sleep(600);
+
+  // ── STEP 5: Delivery Confirmed ──
+  S.step = 5; S.teacherUp = true; render(); scrollTerm();
+  log(`[${ts()}] ✓ DELIVERED: ${trig.fires_n} students · 1 teacher digest`, "ok");
+  log(`[${ts()}] Avg delivery latency: 1.2s · Failure rate: 0.3%`);
+  log(`[${ts()}] ─── Simulation complete. No real messages sent. ───`, "hi");
+
+  S.phase = "done";
+  render();
+  scrollWA(); scrollTerm();
+}
+
+/* ── BOOT ── */
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VED AI — WhatsApp Template Library</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060C18;--panel:#0B1525;--card:#0F1D30;--border:#162438;
+  --purple:#8B7CF8;--teal:#1ECDB5;--green:#2ECC9A;--amber:#F5BC1E;
+  --red:#F06060;--blue:#5BA8FF;--pink:#E06EAA;
+  --text:#C8DCF0;--muted:#4A6580;--faint:#0E1B2C;
+}
+html,body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit}
+a{text-decoration:none}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── TOPBAR ── */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;gap:14px;
+  height:52px;padding:0 28px;
+  background:var(--bg);border-bottom:1px solid var(--border);
+}
+.logo{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.35em;color:var(--purple)}
+.t-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;background:rgba(30,205,181,.07);border:1px solid rgba(30,205,181,.25);color:var(--teal);letter-spacing:.04em}
+.nav-links{display:flex;gap:6px;margin-left:auto}
+.nav-btn{font-size:11px;padding:5px 12px;border-radius:7px;border:1px solid var(--border);color:var(--muted);transition:all .15s}
+.nav-btn:hover{border-color:var(--purple);color:var(--purple)}
+
+/* ── HERO STRIP ── */
+.hero{background:var(--panel);border-bottom:1px solid var(--border);padding:20px 28px}
+.hero-row{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.hero-left h1{font-size:22px;font-weight:300;letter-spacing:-.02em;margin-bottom:6px}
+.hero-left p{font-size:12px;color:var(--muted);line-height:1.7;max-width:560px}
+.hero-stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:4px}
+.hstat{text-align:center}
+.hstat-n{font-size:24px;font-weight:500}
+.hstat-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+
+/* ── SYSTEM RULE BANNER ── */
+.rule-banner{
+  background:rgba(245,188,30,.04);border:1px solid rgba(245,188,30,.2);
+  border-radius:10px;padding:12px 16px;margin:20px 28px 0;
+  display:flex;align-items:flex-start;gap:12px;
+}
+.rule-banner .icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.rule-text{font-size:11.5px;line-height:1.65;color:var(--text)}
+.rule-text strong{color:var(--amber)}
+
+/* ── MAIN LAYOUT ── */
+.main{display:grid;grid-template-columns:220px 1fr 310px;gap:0;min-height:calc(100vh - 52px - 91px - 68px)}
+
+/* ── LEFT SIDEBAR ── */
+.sidebar{border-right:1px solid var(--border);padding:16px 0;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.cat-section{margin-bottom:4px}
+.cat-head{font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:6px 16px 3px}
+.cat-item{
+  display:flex;align-items:center;gap:9px;padding:7px 16px;cursor:pointer;
+  font-size:12px;transition:all .12s;border-left:2px solid transparent;
+}
+.cat-item:hover{background:var(--panel);color:var(--text)}
+.cat-item.active{background:rgba(139,124,248,.07);border-left-color:var(--purple);color:var(--purple)}
+.cat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.cat-count{margin-left:auto;font-size:9.5px;font-family:'DM Mono',monospace;color:var(--muted)}
+
+/* ── TEMPLATE GRID ── */
+.tpl-area{padding:20px 24px;min-width:0}
+.tpl-filter-row{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.tpl-search{
+  flex:1;min-width:180px;background:var(--card);border:1px solid var(--border);
+  border-radius:8px;padding:7px 12px;font-size:12px;color:var(--text);font-family:inherit;
+  outline:none;
+}
+.tpl-search:focus{border-color:var(--purple)}
+.tpl-search::placeholder{color:var(--muted)}
+.filter-pill{font-size:10.5px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all .12s;white-space:nowrap}
+.filter-pill.on{border-color:var(--purple);color:var(--purple);background:rgba(139,124,248,.07)}
+
+.tpl-card{
+  background:var(--card);border:1px solid var(--border);border-radius:13px;
+  margin-bottom:14px;overflow:hidden;cursor:pointer;transition:border-color .15s;
+  animation:up .3s ease both;
+}
+.tpl-card:hover{border-color:rgba(139,124,248,.35)}
+.tpl-card.selected{border-color:var(--purple);box-shadow:0 0 0 1px rgba(139,124,248,.2)}
+.tpl-head{padding:14px 16px 10px;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--faint)}
+.tpl-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.tpl-meta{flex:1;min-width:0}
+.tpl-name{font-size:13px;font-weight:500;margin-bottom:3px}
+.tpl-id{font-size:9px;font-family:'DM Mono',monospace;color:var(--muted)}
+.tpl-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.tag{font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:4px}
+.tpl-trigger{padding:8px 16px 0;font-size:11px;color:var(--muted);line-height:1.5}
+.tpl-trigger span{color:var(--amber)}
+.tpl-body-preview{padding:10px 16px 14px;font-size:11.5px;line-height:1.7;color:var(--text)}
+.var{background:rgba(139,124,248,.15);color:var(--purple);border-radius:3px;padding:0 3px;font-weight:600;font-family:'DM Mono',monospace;font-size:10.5px}
+.tpl-vars-row{padding:0 16px 14px;display:flex;gap:5px;flex-wrap:wrap}
+.vchip{font-size:9.5px;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:4px;background:rgba(139,124,248,.08);border:1px solid rgba(139,124,248,.2);color:var(--purple)}
+
+/* ── RIGHT PREVIEW PANEL ── */
+.preview-panel{border-left:1px solid var(--border);padding:0;position:sticky;top:52px;height:calc(100vh - 52px);display:flex;flex-direction:column;overflow:hidden}
+.preview-head{padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.preview-title{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.preview-name{font-size:13px;font-weight:500;margin-top:3px}
+.preview-scroll{flex:1;overflow-y:auto;padding:16px}
+
+/* PHONE */
+.phone{
+  width:240px;margin:0 auto;
+  border-radius:30px;overflow:hidden;
+  border:7px solid #181830;
+  box-shadow:0 16px 50px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.04);
+  background:#0d1418;
+}
+.phone-notch-bar{background:#202c33;height:28px;display:flex;align-items:center;justify-content:center}
+.wa-hdr-mini{background:#1f2c33;padding:8px 10px;display:flex;align-items:center;gap:8px}
+.wa-av-mini{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#25D366,#128C7E);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.wa-cn-mini{flex:1}
+.wa-cname{font-size:11px;font-weight:600;color:#e9edef}
+.wa-cstatus{font-size:9px;color:#8696a0}
+.wa-msgs-mini{background:#0d1418;padding:8px;min-height:160px;max-height:340px;overflow-y:auto}
+.wa-msgs-mini::-webkit-scrollbar{width:2px}
+.wa-msgs-mini::-webkit-scrollbar-thumb{background:#2a3942}
+.wa-date-mini{text-align:center;margin-bottom:8px}
+.wa-date-mini span{background:#182229;color:#8696a0;font-size:8.5px;padding:2px 7px;border-radius:5px}
+.bubble-mini{
+  background:#202c33;border-radius:7px 7px 7px 2px;
+  padding:7px 9px 16px;font-size:10.5px;line-height:1.6;color:#e9edef;
+  position:relative;word-break:break-word;max-width:94%;
+}
+.bubble-mini .btime-mini{position:absolute;bottom:3px;right:8px;font-size:8px;color:#8696a0}
+.btn-bubble{
+  background:#202c33;border-top:1px solid #2a3942;
+  border-radius:0 0 7px 7px;margin-top:-1px;
+}
+.btn-bubble-item{
+  display:block;width:100%;padding:8px;text-align:center;
+  font-size:10.5px;color:#53bdeb;font-weight:500;border-bottom:1px solid #2a3942;
+}
+.btn-bubble-item:last-child{border-bottom:none}
+.wa-inp-mini{background:#1f2c33;padding:6px 8px;display:flex;align-items:center;gap:6px}
+.wa-inp-fake-mini{flex:1;background:#2a3942;border-radius:16px;padding:5px 10px;font-size:9.5px;color:#8696a0}
+.wa-mic-mini{width:28px;height:28px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;flex-shrink:0}
+
+.var-table{margin-top:14px}
+.var-table-head{font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.var-row{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--faint);font-size:10.5px}
+.var-row:last-child{border-bottom:none}
+.var-key{font-family:'DM Mono',monospace;color:var(--purple);font-size:10px;flex-shrink:0;width:32px}
+.var-ex{color:var(--muted);flex:1}
+.var-sample{color:var(--green);font-style:italic;flex:1}
+
+.approval-box{background:var(--faint);border-radius:8px;border:1px solid var(--border);padding:10px 12px;margin-top:12px}
+.approval-row{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;padding:3px 0}
+.akey{color:var(--muted)}
+.aval{font-weight:500}
+
+.empty-preview{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);padding:24px;text-align:center}
+.empty-icon{font-size:36px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   TEMPLATE LIBRARY — 20 WATI-APPROVED DYNAMIC TEMPLATES
+   Rule: Body text is FIXED (WATI approved). Only {{variables}} change.
+════════════════════════════════════════════════════════════════════ */
+
+const CATEGORIES = [
+  {id:"dispatch",    label:"HW Dispatch",     color:"#8B7CF8", icon:"📤"},
+  {id:"submission",  label:"Submission Nudge", color:"#2ECC9A", icon:"✅"},
+  {id:"reminder",    label:"Reminders",        color:"#F5BC1E", icon:"⏰"},
+  {id:"performance", label:"Performance",      color:"#1ECDB5", icon:"📊"},
+  {id:"recovery",    label:"Recovery",         color:"#F06060", icon:"💪"},
+  {id:"milestone",   label:"Milestones",       color:"#E06EAA", icon:"🏆"},
+  {id:"escalation",  label:"Escalation",       color:"#5BA8FF", icon:"🚨"},
+];
+
+/* BODY uses {{N}} placeholders — only these change per student.
+   vars: [{n:"1", label:"student name", sample:"Arjun"}, ...]
+   buttons: optional CTA / quick-reply */
+
+const TEMPLATES = [
+
+  /* ─── DISPATCH (4) ─────────────────────────────────────── */
+  {
+    id:"hw_dispatch_new",
+    name:"Daily HW — New User (Level 0)",
+    icon:"🌱", cat:"dispatch", tone:"Friend", trigger_type:"Daily 7:00 AM · First 7 days only",
+    trigger_cond:"user.days_on_platform <= 7 AND hw_set.level = 0",
+    wati_name:"ved_hw_dispatch_new_user_v1",
+    approved:true, approx_users:"~2,400/day (new cohort)",
+    body:`Hey {{1}}! 👋 Welcome to Vedantu.
+
+Your first homework set is live — *20 questions* curated just for beginners like you.
+
+📚 Subject: {{2}}
+📝 Questions: 20 (including *3 must-do* Qs)
+⏱ Est. time: {{3}} mins
+🎯 Level: Starter
+
+No pressure — just give it your best shot. Your very first attempt helps us learn *exactly* how to teach you best. 💡
+
+Tap below to begin 👇`,
+    buttons:[{t:"cta", label:"Start Homework →", url:true}],
+    vars:[
+      {n:"1", label:"Student first name", sample:"Arjun"},
+      {n:"2", label:"Today's subject", sample:"Physics"},
+      {n:"3", label:"Estimated time (mins)", sample:"25–30"},
+    ]
+  },
+  {
+    id:"hw_dispatch_returning",
+    name:"Daily HW — Returning User (Personalized)",
+    icon:"📤", cat:"dispatch", tone:"Mentor", trigger_type:"Daily 7:00 AM · Day 8+ users",
+    trigger_cond:"user.days_on_platform > 7 AND hw_set.personalized = true",
+    wati_name:"ved_hw_dispatch_returning_v2",
+    approved:true, approx_users:"~21,600/day",
+    body:`Good morning {{1}} ☀️
+
+Today's homework is ready — and it's built *around you.*
+
+📚 {{2}} · {{3}} questions
+⭐ *3 Priority Qs* selected from your weak spots in {{4}}
+📈 Your last score: {{5}}% → Target today: {{6}}%
+
+These 3 priority questions are the fastest way to move your rank. Don't skip them. 🎯
+
+Start below 👇`,
+    buttons:[{t:"cta", label:"Open Today's HW", url:true}],
+    vars:[
+      {n:"1", label:"Student first name", sample:"Priya"},
+      {n:"2", label:"Subject", sample:"Chemistry"},
+      {n:"3", label:"Total questions (always 20)", sample:"20"},
+      {n:"4", label:"Weak topic name", sample:"Organic Reactions"},
+      {n:"5", label:"Last homework score %", sample:"62"},
+      {n:"6", label:"AI-set target %", sample:"70"},
+    ]
+  },
+  {
+    id:"hw_dispatch_exam_mode",
+    name:"Daily HW — Exam Mode (T-30 days)",
+    icon:"🔥", cat:"dispatch", tone:"Coach", trigger_type:"Daily 6:30 AM · Exam < 30 days",
+    trigger_cond:"days_to_exam <= 30 AND hw_submitted_yesterday = true",
+    wati_name:"ved_hw_dispatch_exam_mode_v1",
+    approved:true, approx_users:"~8,000/day",
+    body:`{{1}}, *{{2}} days to {{3}}.* 🏁
+
+No time for warm-up — today's set is *exam-pattern* questions.
+
+📝 20 Qs · Full syllabus sweep
+🎯 3 Priority Qs: {{4}} (your highest exam-weight gap)
+⚡ Score yesterday: {{5}}% → Today's minimum: {{6}}%
+🕐 Complete before {{7}}
+
+Every single question today counts. Lock in. 💥`,
+    buttons:[{t:"cta", label:"Start Exam HW →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Rahul"},
+      {n:"2", label:"Days to exam", sample:"28"},
+      {n:"3", label:"Exam name", sample:"JEE Mains"},
+      {n:"4", label:"Priority weak topic", sample:"Thermodynamics"},
+      {n:"5", label:"Yesterday's score %", sample:"54"},
+      {n:"6", label:"Today's target %", sample:"65"},
+      {n:"7", label:"Deadline time", sample:"10:00 PM"},
+    ]
+  },
+  {
+    id:"hw_dispatch_weekend",
+    name:"Daily HW — Weekend Revision Set",
+    icon:"📅", cat:"dispatch", tone:"Friend", trigger_type:"Sat & Sun 8:00 AM",
+    trigger_cond:"day_of_week IN (Saturday, Sunday) AND streak >= 3",
+    wati_name:"ved_hw_dispatch_weekend_v1",
+    approved:true, approx_users:"~18,000/weekend",
+    body:`Weekend, {{1}}! 🙌
+
+No lectures today — just a focused revision set. 20 questions across *{{2}} topics* you've covered this week.
+
+📊 This week's accuracy: *{{3}}%*
+🔁 Weakest chapter: {{4}} — it's in today's set
+🎁 Bonus: finish before {{5}} to unlock your weekly report card
+
+Let's close the week strong. 💪`,
+    buttons:[{t:"qr", label:"Start Revision"},{t:"qr", label:"Remind me at 5 PM"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Anjali"},
+      {n:"2", label:"Topics covered this week", sample:"4"},
+      {n:"3", label:"Week accuracy %", sample:"58"},
+      {n:"4", label:"Weakest chapter this week", sample:"Current Electricity"},
+      {n:"5", label:"Unlock deadline time", sample:"6:00 PM"},
+    ]
+  },
+
+  /* ─── SUBMISSION NUDGES (4) ─────────────────────────────── */
+  {
+    id:"sub_great",
+    name:"Submission — Great Score (≥75%)",
+    icon:"🌟", cat:"submission", tone:"Sibling", trigger_type:"Post submission · score ≥ 75%",
+    trigger_cond:"hw_submitted = true AND score_pct >= 75",
+    wati_name:"ved_sub_great_score_v1",
+    approved:true, approx_users:"~5,200/day",
+    body:`{{1}}, that was *CLEAN.* 🔥
+
+*{{2}}/{{3}} correct* — {{4}}% accuracy today!
+
+{{5}} {{6}}
+
+Best answer: Q{{7}} — {{8}}
+Your streak is now *{{9}} days.* Don't break it tomorrow! 😤
+
+See full analysis below 👇`,
+    buttons:[{t:"cta", label:"View My Analysis", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Arjun"},
+      {n:"2", label:"Correct answers", sample:"16"},
+      {n:"3", label:"Total questions", sample:"20"},
+      {n:"4", label:"Score %", sample:"80"},
+      {n:"5", label:"Emoji reaction", sample:"🎯"},
+      {n:"6", label:"AI praise line (1 sentence)", sample:"You nailed all 3 priority questions — that's rare."},
+      {n:"7", label:"Hardest Q number they got right", sample:"14"},
+      {n:"8", label:"Topic of that question", sample:"Optics"},
+      {n:"9", label:"Current streak (days)", sample:"6"},
+    ]
+  },
+  {
+    id:"sub_average",
+    name:"Submission — Average Score (45–74%)",
+    icon:"📈", cat:"submission", tone:"Mentor", trigger_type:"Post submission · score 45–74%",
+    trigger_cond:"hw_submitted = true AND score_pct BETWEEN 45 AND 74",
+    wati_name:"ved_sub_average_score_v1",
+    approved:true, approx_users:"~9,800/day",
+    body:`Good effort today, {{1}} 💪
+
+Score: *{{2}}%* ({{3}}/20 correct)
+
+You got the {{4}} questions right — that's your strength zone. The {{5}} questions need one more round.
+
+📌 Tomorrow's 3 priority Qs will focus on: *{{6}}*
+⏱ Time taken: {{7}} mins · Optimal: {{8}} mins
+
+One small tip: *{{9}}*
+
+Tomorrow you hit {{10}}%. I'm sure. 🎯`,
+    buttons:[{t:"cta", label:"Review Wrong Answers", url:true},{t:"qr", label:"Got it 👍"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Priya"},
+      {n:"2", label:"Score %", sample:"60"},
+      {n:"3", label:"Correct count", sample:"12"},
+      {n:"4", label:"Strong topic hit today", sample:"Electrochemistry"},
+      {n:"5", label:"Weak topic missed", sample:"Equilibrium"},
+      {n:"6", label:"Tomorrow's priority topic", sample:"Chemical Equilibrium"},
+      {n:"7", label:"Time taken (mins)", sample:"38"},
+      {n:"8", label:"Optimal time (mins)", sample:"28"},
+      {n:"9", label:"AI tip (1 sentence)", sample:"Re-read the reaction mechanism once before attempting again."},
+      {n:"10", label:"Tomorrow target %", sample:"68"},
+    ]
+  },
+  {
+    id:"sub_low",
+    name:"Submission — Low Score (<45%)",
+    icon:"💙", cat:"submission", tone:"Parent", trigger_type:"Post submission · score < 45%",
+    trigger_cond:"hw_submitted = true AND score_pct < 45",
+    wati_name:"ved_sub_low_score_v1",
+    approved:true, approx_users:"~4,100/day",
+    body:`Hey {{1}}. 💙
+
+{{2}}% today. I know that's not what you hoped for — and that's okay.
+
+You *showed up and submitted.* That already puts you ahead of {{3}}% of your batch who didn't even open it.
+
+Here's what the data says: your attempts were right {{4}}% of the time when you took more than {{5}} seconds per question. The problem isn't knowledge — it's *rushing.*
+
+Tomorrow we start with just *5 questions* — slow, explained, together.
+
+You're not falling behind. You're just warming up. 🌱`,
+    buttons:[{t:"cta", label:"See Explained Solutions", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Anjali"},
+      {n:"2", label:"Score %", sample:"30"},
+      {n:"3", label:"% of batch who didn't submit", sample:"28"},
+      {n:"4", label:"Accuracy when taking time %", sample:"67"},
+      {n:"5", label:"Seconds threshold", sample:"45"},
+    ]
+  },
+  {
+    id:"sub_priority_q_hit",
+    name:"Submission — All 3 Priority Qs Correct",
+    icon:"🎯", cat:"submission", tone:"Coach", trigger_type:"Post submission · all 3 priority Qs correct",
+    trigger_cond:"priority_q_correct = 3 AND priority_q_total = 3",
+    wati_name:"ved_sub_priority_perfect_v1",
+    approved:true, approx_users:"~1,800/day",
+    body:`{{1}} — *3 for 3 on priority questions.* 🎯🎯🎯
+
+This is actually significant. Those 3 questions were picked because they're your *hardest gaps.* Getting all three means the gap is closing.
+
+Topics covered: {{2}}, {{3}}, {{4}}
+
+In {{5}}'s last mock, these 3 topics carried *{{6}} marks.* You just reclaimed them.
+
+Your rank moved: {{7}} → {{8}} 📈`,
+    buttons:[{t:"cta", label:"View Rank Movement", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Rahul"},
+      {n:"2", label:"Priority Q1 topic", sample:"Kinematics"},
+      {n:"3", label:"Priority Q2 topic", sample:"NLM"},
+      {n:"4", label:"Priority Q3 topic", sample:"Work Energy"},
+      {n:"5", label:"Exam name", sample:"JEE Mains"},
+      {n:"6", label:"Marks those topics carry", sample:"12"},
+      {n:"7", label:"Rank before", sample:"#312"},
+      {n:"8", label:"Rank after", sample:"#287"},
+    ]
+  },
+
+  /* ─── REMINDERS (10) ────────────────────────────────────── */
+
+  /* R-01 · Soft afternoon check-in */
+  {
+    id:"reminder_soft",
+    name:"R-01 · Soft Check-in (2 PM, same day)",
+    icon:"☀️", cat:"reminder", tone:"Friend", trigger_type:"2:00 PM · hw not opened today",
+    trigger_cond:"hw_submitted = false AND hw_opened = false AND time = 14:00",
+    wati_name:"ved_reminder_soft_v1",
+    approved:true, approx_users:"~12,000/day",
+    body:`Hey {{1}} 👋
+
+Just a nudge — today's homework is waiting.
+
+📚 Subject: *{{2}}*
+⭐ 3 priority Qs on *{{3}}* — your current weak spot
+⏱ Est. time: *{{4}} mins*
+🔥 Your streak: {{5}} days
+
+{{6}}
+
+Tap to open 👇`,
+    buttons:[{t:"cta", label:"Open My Homework →", url:true},{t:"qr", label:"Remind me at 7 PM"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Arjun"},
+      {n:"2", label:"Today's subject", sample:"Physics"},
+      {n:"3", label:"Priority weak topic", sample:"Electrostatics"},
+      {n:"4", label:"Est. completion time (mins)", sample:"25"},
+      {n:"5", label:"Current streak (days)", sample:"7"},
+      {n:"6", label:"AI nudge line — 1 sentence, contextual", sample:"Yesterday you scored 68% — today's a chance to push past 75%."},
+    ]
+  },
+
+  /* R-02 · Streak-at-risk warning */
+  {
+    id:"reminder_streak_risk",
+    name:"R-02 · Streak At Risk (5 PM, streak ≥ 3)",
+    icon:"🔥", cat:"reminder", tone:"Sibling", trigger_type:"5:00 PM · hw not submitted AND streak ≥ 3",
+    trigger_cond:"hw_submitted = false AND streak >= 3 AND time = 17:00",
+    wati_name:"ved_reminder_streak_risk_v1",
+    approved:true, approx_users:"~7,400/day",
+    body:`{{1}} — your *{{2}}-day streak is on the line.* 🔥
+
+You've been showing up every single day for {{2}} days. That's not nothing — that's top *{{3}}%* of your batch.
+
+Today's homework takes *{{4}} mins.* The 3 priority Qs are on *{{5}}.*
+
+{{6}}
+
+Don't let {{2}} days end tonight. 💪`,
+    buttons:[{t:"cta", label:"Save My Streak →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Priya"},
+      {n:"2", label:"Current streak days", sample:"9"},
+      {n:"3", label:"Top % of batch this streak puts them in", sample:"18"},
+      {n:"4", label:"Est. time to complete (mins)", sample:"22"},
+      {n:"5", label:"Today's priority topic", sample:"Organic Chemistry"},
+      {n:"6", label:"AI streak insight — 1 sentence", sample:"Your accuracy improved 14% since you started this streak — momentum is real."},
+    ]
+  },
+
+  /* R-03 · Batch comparison nudge */
+  {
+    id:"reminder_batch_compare",
+    name:"R-03 · Batch Comparison Nudge (6 PM)",
+    icon:"👥", cat:"reminder", tone:"Coach", trigger_type:"6:00 PM · hw not submitted AND > 50% batch already submitted",
+    trigger_cond:"hw_submitted = false AND batch_submission_pct >= 50 AND time = 18:00",
+    wati_name:"ved_reminder_batch_compare_v1",
+    approved:true, approx_users:"~9,100/day",
+    body:`{{1}}, a quick heads up. 👀
+
+*{{2}} students* in your batch have already submitted today's homework. That's *{{3}}%* of your cohort.
+
+You're still in time — and today's set has *3 questions from {{4}},* the exact topic where your batch rank can move.
+
+{{5}}
+
+Takes {{6}} mins. Still yours to take. 🎯`,
+    buttons:[{t:"cta", label:"Start Now →", url:true},{t:"qr", label:"Remind me in 1 hour"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Rahul"},
+      {n:"2", label:"Number of batch students submitted", sample:"486"},
+      {n:"3", label:"% of batch submitted", sample:"55"},
+      {n:"4", label:"Priority topic in today's set", sample:"Work, Energy & Power"},
+      {n:"5", label:"AI batch insight — 1 sentence", sample:"Students who submit in the evening score 8% lower on avg — earlier is better."},
+      {n:"6", label:"Est. completion time (mins)", sample:"24"},
+    ]
+  },
+
+  /* R-04 · Subject-specific priority reminder */
+  {
+    id:"reminder_subject_priority",
+    name:"R-04 · Subject Priority Reminder (7 PM)",
+    icon:"📌", cat:"reminder", tone:"Mentor", trigger_type:"7:00 PM · hw not submitted AND exam < 45 days",
+    trigger_cond:"hw_submitted = false AND days_to_exam <= 45 AND time = 19:00",
+    wati_name:"ved_reminder_subject_priority_v1",
+    approved:true, approx_users:"~5,800/day",
+    body:`{{1}}, this one matters more than usual. 📌
+
+Today's 3 priority Qs cover *{{2}}* — which carries *{{3}} marks* in {{4}}.
+
+Your current accuracy in this topic: *{{5}}%*
+What you need for your target score: *{{6}}%*
+
+Gap: {{7}} points. Today's questions are designed to close it.
+
+{{8}}
+
+You have {{9}} days. Every session counts. ⏳`,
+    buttons:[{t:"cta", label:"Attempt Priority Qs →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Anjali"},
+      {n:"2", label:"Today's priority topic", sample:"Human Physiology"},
+      {n:"3", label:"Marks this topic carries in exam", sample:"14–18"},
+      {n:"4", label:"Target exam name", sample:"NEET"},
+      {n:"5", label:"Student's current topic accuracy %", sample:"48"},
+      {n:"6", label:"Required accuracy % for target score", sample:"72"},
+      {n:"7", label:"Point gap to close", sample:"24"},
+      {n:"8", label:"AI urgency insight — 1 sentence", sample:"3 focused sessions on this topic historically moves accuracy by 15–20%."},
+      {n:"9", label:"Days to exam", sample:"38"},
+    ]
+  },
+
+  /* R-05 · Urgent (2 hours left) */
+  {
+    id:"reminder_urgent",
+    name:"R-05 · Urgent (9 PM, 2 hrs left)",
+    icon:"🔔", cat:"reminder", tone:"Parent", trigger_type:"9:00 PM · hw not submitted, deadline 11 PM",
+    trigger_cond:"hw_submitted = false AND hours_to_deadline <= 2",
+    wati_name:"ved_reminder_urgent_v1",
+    approved:true, approx_users:"~8,500/day",
+    body:`{{1}}, *2 hours left* to submit today's homework. ⏳
+
+Even a partial attempt is infinitely better than zero.
+
+Answer just the *3 priority questions* right now. That's it — *{{2}} minutes.* Your streak stays alive at {{3}} days. 🔥
+
+{{4}}
+
+You're stronger than a skip. 💙`,
+    buttons:[{t:"cta", label:"Submit in 10 mins →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Priya"},
+      {n:"2", label:"Mins to complete just priority Qs", sample:"8–10"},
+      {n:"3", label:"Current streak days", sample:"4"},
+      {n:"4", label:"AI empathy nudge — 1 sentence", sample:"You submitted late twice last week and still scored above your weekly average — you do better than you think."},
+    ]
+  },
+
+  /* R-06 · Last-chance (10:30 PM) */
+  {
+    id:"reminder_last_chance",
+    name:"R-06 · Last Chance (10:30 PM, 30 mins left)",
+    icon:"⌛", cat:"reminder", tone:"Coach", trigger_type:"10:30 PM · hw not submitted, closes 11:30 PM",
+    trigger_cond:"hw_submitted = false AND minutes_to_deadline <= 60",
+    wati_name:"ved_reminder_last_chance_v1",
+    approved:true, approx_users:"~4,200/day",
+    body:`{{1}}. *30 minutes.* That's all you have. ⌛
+
+I'm not going to give you a speech. The homework closes at {{2}}.
+
+*3 questions. {{3}} minutes. Streak: {{4}} days.*
+
+{{5}}
+
+Go. Now. 👉`,
+    buttons:[{t:"cta", label:"Open Right Now →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Arjun"},
+      {n:"2", label:"Exact deadline time", sample:"11:30 PM"},
+      {n:"3", label:"Mins for priority Qs only", sample:"6–8"},
+      {n:"4", label:"Streak at risk", sample:"12"},
+      {n:"5", label:"AI single-line stake raiser", sample:"A 12-day streak is harder to rebuild than to protect."},
+    ]
+  },
+
+  /* R-07 · Missed yesterday — fresh start */
+  {
+    id:"reminder_missed_yesterday",
+    name:"R-07 · Missed Yesterday (7:15 AM next morning)",
+    icon:"🌅", cat:"reminder", tone:"Parent", trigger_type:"7:15 AM · yesterday's hw not submitted",
+    trigger_cond:"yesterday_hw_submitted = false",
+    wati_name:"ved_reminder_missed_prev_v1",
+    approved:true, approx_users:"~6,200/day",
+    body:`Morning {{1}} 🌅
+
+Yesterday's homework wasn't submitted — streak reset to *{{2}} days.*
+
+*{{3}} students* in your batch submitted yesterday. The gap grows a little every skip.
+
+Today is a fresh start. New set. New chance.
+
+{{4}}
+
+Let's go? 🚀`,
+    buttons:[{t:"cta", label:"Start Today's HW →", url:true},{t:"qr", label:"I need help — connect me"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Rahul"},
+      {n:"2", label:"Reset streak value", sample:"0"},
+      {n:"3", label:"Batch submission count yesterday", sample:"642"},
+      {n:"4", label:"AI re-engagement insight — 1 sentence", sample:"Students who return within 24hrs of a miss recover 92% of their prior accuracy within 3 days."},
+    ]
+  },
+
+  /* R-08 · Multi-day ghost re-activation */
+  {
+    id:"reminder_ghost_reactivation",
+    name:"R-08 · Ghost Re-activation (3–6 days silent)",
+    icon:"👻", cat:"reminder", tone:"Friend", trigger_type:"Day 3–6 of no activity",
+    trigger_cond:"days_since_last_hw_open >= 3 AND days_since_last_hw_open <= 6",
+    wati_name:"ved_reminder_ghost_reactivation_v1",
+    approved:true, approx_users:"~3,300/day",
+    body:`{{1}}, it's been *{{2}} days.* 👻
+
+No lecture watched, no homework opened. I just want to check — is everything okay?
+
+No judgment, no pressure. Life happens.
+
+If you come back today, I've already shortened your set to *{{3}} questions* — the {{4}} most important ones for your level. Takes {{5}} mins max.
+
+{{6}}
+
+Whenever you're ready, we're here. 🙂`,
+    buttons:[{t:"cta", label:"Come Back →", url:true},{t:"qr", label:"I'm okay, just busy"},{t:"qr", label:"I need some support"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Anjali"},
+      {n:"2", label:"Days since last activity", sample:"4"},
+      {n:"3", label:"Reduced question count for re-entry", sample:"8"},
+      {n:"4", label:"Prioritization logic (adjective)", sample:"highest exam-weight"},
+      {n:"5", label:"Est. time for reduced set (mins)", sample:"12"},
+      {n:"6", label:"AI re-entry hook — 1 sentence", sample:"Your proficiency was at 61% when you left — that work isn't gone, it's waiting."},
+    ]
+  },
+
+  /* R-09 · Parent co-nudge (parent's WhatsApp) */
+  {
+    id:"reminder_parent_nudge",
+    name:"R-09 · Parent Co-nudge (sent to parent number)",
+    icon:"👨‍👩‍👧", cat:"reminder", tone:"Parent", trigger_type:"8:00 PM · student hw not submitted AND parent number linked",
+    trigger_cond:"hw_submitted = false AND parent_number_linked = true AND time = 20:00",
+    wati_name:"ved_reminder_parent_nudge_v1",
+    approved:true, approx_users:"~4,600/day",
+    body:`Dear {{1}},
+
+A gentle note from Vedantu's VED AI.
+
+{{2}} hasn't submitted today's homework yet (due by {{3}} tonight). This is automated — no cause for alarm.
+
+📊 {{2}}'s current streak: *{{4}} days*
+📈 This week's accuracy: *{{5}}%*
+📌 Today's priority topic: *{{6}}*
+
+{{7}}
+
+A small nudge from home often makes the biggest difference. Thank you for being part of their journey. 🙏`,
+    buttons:[{t:"qr", label:"Thanks, I'll check in"}],
+    vars:[
+      {n:"1", label:"Parent name / 'Parent'", sample:"Mrs. Sharma"},
+      {n:"2", label:"Student first name", sample:"Arjun"},
+      {n:"3", label:"HW deadline time", sample:"11:30 PM"},
+      {n:"4", label:"Current streak", sample:"6"},
+      {n:"5", label:"This week's accuracy %", sample:"63"},
+      {n:"6", label:"Today's priority topic", sample:"Electrostatics"},
+      {n:"7", label:"AI context sentence for parent", sample:"Arjun's scores improve 22% on days when homework is submitted before 9 PM."},
+    ]
+  },
+
+  /* R-10 · Time-slot personalized (respects study window) */
+  {
+    id:"reminder_study_window",
+    name:"R-10 · Study-Window Timed (AI-picked send time)",
+    icon:"🕐", cat:"reminder", tone:"Mentor", trigger_type:"Dynamic · sent at student's peak study hour (AI-detected)",
+    trigger_cond:"hw_submitted = false AND time = student.peak_study_hour AND peak_confidence >= 0.75",
+    wati_name:"ved_reminder_study_window_v1",
+    approved:true, approx_users:"~8,900/day",
+    body:`{{1}}, this is your *usual study time.* 🕐
+
+The system noticed you typically open your homework around *{{2}}* — so this reminder is timed for you specifically.
+
+Today's set: *{{3}}* · 20 questions · 3 priority Qs on *{{4}}*
+Your best accuracy this week: *{{5}}%* (achieved at {{6}})
+
+{{7}}
+
+Same time, same discipline. You've got this. 📚`,
+    buttons:[{t:"cta", label:"Open Homework →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Priya"},
+      {n:"2", label:"Student's detected peak study hour", sample:"8:30 PM"},
+      {n:"3", label:"Today's subject", sample:"Chemistry"},
+      {n:"4", label:"Priority topic", sample:"p-Block Elements"},
+      {n:"5", label:"Best accuracy % this week", sample:"71"},
+      {n:"6", label:"Time that best score happened", sample:"8:45 PM"},
+      {n:"7", label:"AI habit reinforcement line — 1 sentence", sample:"Consistency at the same time each day is how long-term retention builds."},
+    ]
+  },
+
+  /* ─── PERFORMANCE (3) ────────────────────────────────────── */
+  {
+    id:"perf_weekly_report",
+    name:"Performance — Weekly Report Card",
+    icon:"📊", cat:"performance", tone:"Mentor", trigger_type:"Sunday 8:00 PM · weekly digest",
+    trigger_cond:"day_of_week = Sunday AND hw_count_this_week >= 3",
+    wati_name:"ved_perf_weekly_report_v1",
+    approved:true, approx_users:"~14,000/week",
+    body:`{{1}}'s Week {{2}} Report Card 📊
+
+*Accuracy:* {{3}}% → {{4}}% ({{5}})
+*Submissions:* {{6}}/7 days
+*Streak:* {{7}} days 🔥
+*Priority Qs hit:* {{8}}/{{9}}
+
+🏅 Top subject: *{{10}}* ({{11}}%)
+⚡ Focus next week: *{{12}}*
+
+{{13}}
+
+Rank this week: *#{{14}}* in your batch. Next week target: *#{{15}}*`,
+    buttons:[{t:"cta", label:"Full Report →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Anjali"},
+      {n:"2", label:"Week number", sample:"6"},
+      {n:"3", label:"Last week accuracy %", sample:"52"},
+      {n:"4", label:"This week accuracy %", sample:"61"},
+      {n:"5", label:"Delta emoji + text", sample:"↑ 9% improvement"},
+      {n:"6", label:"Days submitted", sample:"5"},
+      {n:"7", label:"Streak days", sample:"5"},
+      {n:"8", label:"Priority Qs correct", sample:"12"},
+      {n:"9", label:"Total priority Qs", sample:"21"},
+      {n:"10", label:"Top subject", sample:"Biology"},
+      {n:"11", label:"Top subject accuracy %", sample:"74"},
+      {n:"12", label:"Focus area next week", sample:"Physical Chemistry"},
+      {n:"13", label:"AI insight sentence", sample:"Your speed improved — avg time per Q dropped from 2.8 to 2.1 mins."},
+      {n:"14", label:"Current rank", sample:"178"},
+      {n:"15", label:"Next week target rank", sample:"150"},
+    ]
+  },
+  {
+    id:"perf_rank_jump",
+    name:"Performance — Rank Jump Alert",
+    icon:"📈", cat:"performance", tone:"Sibling", trigger_type:"After hw grading · rank improved > 20 spots",
+    trigger_cond:"rank_delta >= 20 in last 7 days",
+    wati_name:"ved_perf_rank_jump_v1",
+    approved:true, approx_users:"~800/day",
+    body:`{{1}} 📈 *Your rank just jumped.*
+
+{{2}} → {{3}} in your {{4}} batch. That's *{{5}} spots* in {{6}} days.
+
+What moved: {{7}} accuracy went from {{8}}% to {{9}}%.
+
+You're now in the *top {{10}}%* of your batch. This is what consistent homework looks like from the outside. 🔭`,
+    buttons:[{t:"cta", label:"See Full Leaderboard", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Arjun"},
+      {n:"2", label:"Old rank", sample:"#312"},
+      {n:"3", label:"New rank", sample:"#278"},
+      {n:"4", label:"Batch name", sample:"JEE Adv '25"},
+      {n:"5", label:"Spots jumped", sample:"34"},
+      {n:"6", label:"Days taken", sample:"5"},
+      {n:"7", label:"Subject that moved", sample:"Physics"},
+      {n:"8", label:"Subject accuracy before %", sample:"48"},
+      {n:"9", label:"Subject accuracy now %", sample:"67"},
+      {n:"10", label:"Top % they're now in", sample:"32"},
+    ]
+  },
+  {
+    id:"perf_subject_mastered",
+    name:"Performance — Chapter/Topic Mastered",
+    icon:"🎓", cat:"performance", tone:"Coach", trigger_type:"Post grading · topic accuracy ≥ 85% for 3 consecutive sets",
+    trigger_cond:"topic_accuracy >= 85 for 3 consecutive hw sets",
+    wati_name:"ved_perf_topic_mastered_v1",
+    approved:true, approx_users:"~350/day",
+    body:`{{1}} — you've *mastered {{2}}.* 🎓
+
+85%+ accuracy across 3 consecutive homework sets. The system officially marks this chapter as *green* on your profile.
+
+In {{3}}, this topic carries *{{4}} marks* directly. You've locked them in.
+
+*Next frontier: {{5}}* — we're building your set around it starting tomorrow.
+
+One chapter at a time. This is how toppers are made. ⚡`,
+    buttons:[{t:"cta", label:"View My Progress Map", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Priya"},
+      {n:"2", label:"Mastered topic name", sample:"Chemical Bonding"},
+      {n:"3", label:"Target exam", sample:"NEET"},
+      {n:"4", label:"Marks this topic carries", sample:"8–12"},
+      {n:"5", label:"Next priority topic", sample:"Coordination Compounds"},
+    ]
+  },
+
+  /* ─── RECOVERY (3) ──────────────────────────────────────── */
+  {
+    id:"recovery_3day_miss",
+    name:"Recovery — 3-Day Homework Miss",
+    icon:"🔄", cat:"recovery", tone:"Parent", trigger_type:"Day 3 of consecutive misses",
+    trigger_cond:"consecutive_hw_missed = 3",
+    wati_name:"ved_recovery_3day_miss_v1",
+    approved:true, approx_users:"~2,100/day",
+    body:`{{1}}, it's been *3 days.* 💙
+
+I'm not going to pile on — I just want to understand.
+
+Is everything okay? Sometimes life happens. Sometimes the set feels too hard. Sometimes we just need a break and don't know how to say it.
+
+If you reply right now — even just with *"I'm okay"* — I'll reset your homework to *5 easy questions* for tomorrow. No pressure. No judgment.
+
+The door is always open. 🚪`,
+    buttons:[{t:"qr", label:"I'm okay — reset my HW"},{t:"qr", label:"I need to talk to someone"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Anjali"},
+    ]
+  },
+  {
+    id:"recovery_score_drop",
+    name:"Recovery — Sudden Score Drop (>20% drop)",
+    icon:"📉", cat:"recovery", tone:"Mentor", trigger_type:"Post grading · score dropped >20% from last 3-day avg",
+    trigger_cond:"score_drop_pct > 20 vs rolling_3day_avg",
+    wati_name:"ved_recovery_score_drop_v1",
+    approved:true, approx_users:"~1,400/day",
+    body:`{{1}}, a quick heads up. 📉
+
+Today's score ({{2}}%) was *{{3}}% below* your recent average ({{4}}%). That's a sudden drop — and our system flagged it.
+
+This usually means one of three things:
+1. The chapter jumped difficulty (it did — {{5}} is tough)
+2. Something's off outside studying
+3. Speed is affecting accuracy
+
+Which one feels true? Reply 1, 2, or 3 and I'll send you the exact right fix for it.
+
+You're not sliding — we just need to recalibrate. 🎯`,
+    buttons:[{t:"qr", label:"1 — Chapter too hard"},{t:"qr", label:"2 — Life is hectic"},{t:"qr", label:"3 — I'm rushing"}],
+    vars:[
+      {n:"1", label:"First name", sample:"Rahul"},
+      {n:"2", label:"Today's score %", sample:"38"},
+      {n:"3", label:"Drop amount %", sample:"24"},
+      {n:"4", label:"3-day average %", sample:"62"},
+      {n:"5", label:"Today's hard chapter", sample:"Rotational Motion"},
+    ]
+  },
+  {
+    id:"recovery_level_down",
+    name:"Recovery — Level Adjusted (Difficulty Reduced)",
+    icon:"🔧", cat:"recovery", tone:"Parent", trigger_type:"System trigger · VED AI adjusts difficulty level down",
+    trigger_cond:"avg_score < 35 for 5 consecutive days → level_down event",
+    wati_name:"ved_recovery_level_down_v1",
+    approved:true, approx_users:"~600/day",
+    body:`{{1}}, I made a change in your homework today. 🔧
+
+Your questions were on *Level {{2}}* — and the data says that wasn't the right level yet. So I moved it to *Level {{3}}.*
+
+This isn't a step back. This is what good coaching looks like.
+
+*{{4}}* — that's what Level {{3}} feels like when it clicks. Tomorrow's set will prove it.
+
+Nothing about your potential changed. Just the starting point. 💙`,
+    buttons:[{t:"cta", label:"Start Adjusted HW →", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Anjali"},
+      {n:"2", label:"Old level", sample:"2"},
+      {n:"3", label:"New (reduced) level", sample:"1"},
+      {n:"4", label:"What mastering this level achieves", sample:"85%+ accuracy on foundational concepts"},
+    ]
+  },
+
+  /* ─── MILESTONES (2) ─────────────────────────────────────── */
+  {
+    id:"milestone_streak",
+    name:"Milestone — Streak Celebration (7/14/21/30d)",
+    icon:"🔥", cat:"milestone", tone:"Sibling", trigger_type:"On day 7 / 14 / 21 / 30 of streak",
+    trigger_cond:"streak IN (7, 14, 21, 30)",
+    wati_name:"ved_milestone_streak_v1",
+    approved:true, approx_users:"~900/milestone day",
+    body:`{{1}} 🔥 *{{2}}-DAY STREAK.*
+
+Do you know what that means? You've done homework *every single day* for {{2}} days. That's *{{3}}% of your batch* you've outworked just through consistency.
+
+Accuracy this streak: {{4}}% → {{5}}%
+Priority Qs hit: {{6}} out of {{7}} 🎯
+
+*{{2}} days.* Most people quit in 3.
+
+You didn't. 🏆`,
+    buttons:[{t:"cta", label:"Share My Streak 🎉", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"Arjun"},
+      {n:"2", label:"Streak days", sample:"14"},
+      {n:"3", label:"% of batch outworked", sample:"73"},
+      {n:"4", label:"Accuracy at streak start %", sample:"51"},
+      {n:"5", label:"Accuracy now %", sample:"68"},
+      {n:"6", label:"Priority Qs correct this streak", sample:"31"},
+      {n:"7", label:"Total priority Qs this streak", sample:"42"},
+    ]
+  },
+  {
+    id:"milestone_first_submission",
+    name:"Milestone — First Ever Submission",
+    icon:"🌟", cat:"milestone", tone:"Friend", trigger_type:"One-time · immediately after first hw submission",
+    trigger_cond:"hw_submission_count = 1 (lifetime first)",
+    wati_name:"ved_milestone_first_submit_v1",
+    approved:true, approx_users:"~2,400 total (one-time per user)",
+    body:`{{1}}! 🌟
+
+You just submitted your *first Vedantu homework.*
+
+Score: {{2}}% — and that's just the beginning.
+
+Here's something our data shows: students who submit their *first 7 homeworks* improve accuracy by *{{3}}% on average* by week 2. The first one is always the hardest.
+
+You did the hard one.
+
+Tomorrow's set will be a little better. And the day after, better still. 🚀
+
+See you tomorrow at 7 AM! ☀️`,
+    buttons:[{t:"cta", label:"See My Full Analysis", url:true}],
+    vars:[
+      {n:"1", label:"First name", sample:"New Student"},
+      {n:"2", label:"First submission score %", sample:"45"},
+      {n:"3", label:"Avg accuracy improvement % in 2 weeks", sample:"18"},
+    ]
+  },
+
+  /* ─── ESCALATION (1) ─────────────────────────────────────── */
+  {
+    id:"escalation_human",
+    name:"Escalation — Human Counselor Connect",
+    icon:"🚨", cat:"escalation", tone:"Direct", trigger_type:"System · 5+ days missed OR score < 30% for 7 days",
+    trigger_cond:"consecutive_hw_missed >= 5 OR (avg_score < 30 AND days >= 7)",
+    wati_name:"ved_escalation_human_connect_v1",
+    approved:true, approx_users:"~250/day (high-priority)",
+    body:`Hi {{1}},
+
+This is {{2}}, your personal mentor at Vedantu.
+
+I've been watching your data and I want to talk — not through an automated message, but *person to person.*
+
+Your homework shows {{3}}. I'm not here to judge that. I'm here because we take every student seriously and something feels off.
+
+*Can we do a 10-minute call today?*
+
+I'll work around your schedule completely. Just reply with a time that works and I'll call you.
+
+This isn't optional — it's us showing up for you. 🙏`,
+    buttons:[{t:"qr", label:"Yes — call me today"},{t:"qr", label:"12 PM works"},{t:"qr", label:"6 PM works"}],
+    vars:[
+      {n:"1", label:"Student first name", sample:"Anjali"},
+      {n:"2", label:"Assigned counselor name", sample:"Rahul Sir"},
+      {n:"3", label:"Situation summary (1 line)", sample:"5 consecutive homework misses and a drop in your quiz scores"},
+    ]
+  },
+];
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let S = {
+  activeCat: "all",
+  selectedId: null,
+  search: "",
+  filterTone: "all",
+};
+
+function filtered() {
+  return TEMPLATES.filter(t => {
+    if (S.activeCat !== "all" && t.cat !== S.activeCat) return false;
+    if (S.filterTone !== "all" && t.tone !== S.filterTone) return false;
+    if (S.search) {
+      const q = S.search.toLowerCase();
+      return t.name.toLowerCase().includes(q) || t.body.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q);
+    }
+    return true;
+  });
+}
+
+function catCount(id) {
+  return id === "all" ? TEMPLATES.length : TEMPLATES.filter(t => t.cat === id).length;
+}
+
+/* ═══════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════ */
+function render() {
+  const sel = S.selectedId ? TEMPLATES.find(t => t.id === S.selectedId) : null;
+  document.getElementById("root").innerHTML = `
+    ${rTopbar()}
+    ${rHero()}
+    ${rRuleBanner()}
+    <div class="main">
+      ${rSidebar()}
+      ${rGrid()}
+      ${rPreview(sel)}
+    </div>`;
+  bind();
+}
+
+function rTopbar() {
+  return `<div class="topbar">
+    <span class="logo">VED AI</span>
+    <span class="t-badge">📱 WHATSAPP TEMPLATE LIBRARY</span>
+    <div class="nav-links">
+      <a href="simulation.html"><button class="nav-btn">⚡ Trigger Sim</button></a>
+      <a href="index.html"><button class="nav-btn">← Analytics</button></a>
+    </div>
+  </div>`;
+}
+
+function rHero() {
+  const tones = [...new Set(TEMPLATES.map(t => t.tone))];
+  return `<div class="hero">
+    <div class="hero-row">
+      <div class="hero-left">
+        <h1>Dynamic Homework WhatsApp Templates</h1>
+        <p>20-question daily homework system with 3 personalized priority questions per student. All templates WATI-approved — only <strong style="color:var(--purple)">{{variables}}</strong> change per dispatch. Body text is fixed and pre-approved.</p>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="hstat-n" style="color:var(--purple)">${TEMPLATES.length}</div><div class="hstat-l">Templates</div></div>
+        <div class="hstat"><div class="hstat-n" style="color:var(--teal)">${CATEGORIES.length}</div><div class="hstat-l">Categories</div></div>
+        <div class="hstat"><div class="hstat-n" style="color:var(--green)">~31K</div><div class="hstat-l">Daily dispatches</div></div>
+        <div class="hstat"><div class="hstat-n" style="color:var(--amber)">20+3</div><div class="hstat-l">Q formula</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function rRuleBanner() {
+  return `<div class="rule-banner">
+    <span class="icon">⚠️</span>
+    <div class="rule-text">
+      <strong>WATI / WhatsApp Business API Rule:</strong> Template body text cannot be changed after approval — re-approval takes 24–72hrs. Only <strong>{{variable}} placeholders</strong> are dynamic. Design principle: <em>all personalization must live inside variables.</em> Each template below shows its approved body with variable slots highlighted in <strong style="color:var(--purple)">purple.</strong>
+    </div>
+  </div>`;
+}
+
+const CAT_COLOR_MAP = {};
+CATEGORIES.forEach(c => CAT_COLOR_MAP[c.id] = c.color);
+
+function rSidebar() {
+  return `<div class="sidebar">
+    <div style="padding:6px 16px 3px;font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Categories</div>
+    <div class="cat-item ${S.activeCat==="all"?"active":""}" data-cat="all">
+      <div class="cat-dot" style="background:var(--purple)"></div>
+      All Templates
+      <span class="cat-count">${TEMPLATES.length}</span>
+    </div>
+    ${CATEGORIES.map(c => `
+      <div class="cat-item ${S.activeCat===c.id?"active":""}" data-cat="${c.id}">
+        <div class="cat-dot" style="background:${c.color}"></div>
+        ${c.icon} ${c.label}
+        <span class="cat-count">${catCount(c.id)}</span>
+      </div>`).join("")}
+
+    <div style="padding:12px 16px 3px;font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--border);margin-top:8px;padding-top:12px">VED Tone</div>
+    ${["all","Friend","Mentor","Parent","Coach","Sibling","Direct"].map(tone => `
+      <div class="cat-item ${S.filterTone===tone?"active":""}" data-tone="${tone}">
+        <div class="cat-dot" style="background:${tone==="all"?"var(--muted)":toneColor(tone)}"></div>
+        ${tone === "all" ? "All Tones" : tone}
+      </div>`).join("")}
+  </div>`;
+}
+
+function toneColor(t) {
+  return {Friend:"#1ECDB5",Parent:"#8B7CF8",Coach:"#5BA8FF",Mentor:"#F5BC1E",Sibling:"#2ECC9A",Direct:"#F06060","—":"#4A6580"}[t]||"#888";
+}
+
+function renderBody(body) {
+  return body
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.*?)\*/g, "<strong>$1</strong>")
+    .replace(/\{\{(\d+)\}\}/g, `<span class="var">{{$1}}</span>`)
+    .replace(/\n/g, "<br>");
+}
+
+function renderBodyResolved(body, vars) {
+  let b = body;
+  vars.forEach(v => {
+    b = b.replace(new RegExp(`\\{\\{${v.n}\\}\\}`, "g"), `<strong>${v.sample}</strong>`);
+  });
+  return b
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.*?)\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+}
+
+function rGrid() {
+  const list = filtered();
+  return `<div class="tpl-area">
+    <div class="tpl-filter-row">
+      <input class="tpl-search" id="search-inp" placeholder="Search templates…" value="${S.search}">
+      <span style="font-size:10.5px;color:var(--muted)">${list.length} showing</span>
+    </div>
+    ${list.length === 0
+      ? `<div style="text-align:center;padding:40px;color:var(--muted)">No templates match your filter.</div>`
+      : list.map((t, i) => {
+          const cc = CAT_COLOR_MAP[t.cat] || "var(--purple)";
+          const tc = toneColor(t.tone);
+          return `<div class="tpl-card ${S.selectedId===t.id?"selected":""}" data-id="${t.id}" style="animation-delay:${i*.03}s">
+            <div class="tpl-head">
+              <span class="tpl-icon">${t.icon}</span>
+              <div class="tpl-meta">
+                <div class="tpl-name">${t.name}</div>
+                <div class="tpl-id">${t.wati_name}</div>
+                <div class="tpl-tags">
+                  <span class="tag" style="background:${cc}15;color:${cc};border:.5px solid ${cc}30">${CATEGORIES.find(c=>c.id===t.cat)?.icon} ${t.cat}</span>
+                  <span class="tag" style="background:${tc}15;color:${tc};border:.5px solid ${tc}30">${t.tone}</span>
+                  ${t.approved ? `<span class="tag" style="background:rgba(46,204,154,.1);color:var(--green);border:.5px solid rgba(46,204,154,.25)">✓ Approved</span>` : ""}
+                </div>
+              </div>
+            </div>
+            <div class="tpl-trigger">⚡ <span>Trigger:</span> ${t.trigger_cond}</div>
+            <div class="tpl-body-preview">${renderBody(t.body.slice(0, 200))}${t.body.length > 200 ? "…" : ""}</div>
+            <div class="tpl-vars-row">${t.vars.map(v => `<span class="vchip">{{${v.n}}} ${v.label}</span>`).join("")}</div>
+          </div>`;
+        }).join("")}
+  </div>`;
+}
+
+function rPreview(t) {
+  if (!t) return `<div class="preview-panel">
+    <div class="preview-head">
+      <div class="preview-title">Live Preview</div>
+      <div class="preview-name" style="color:var(--muted)">Select a template →</div>
+    </div>
+    <div class="empty-preview">
+      <div class="empty-icon">📱</div>
+      <div style="font-size:12px;font-weight:500;color:var(--text)">WhatsApp Preview</div>
+      <div style="font-size:11px;line-height:1.65">Click any template to preview exactly what the student sees — with sample variables filled in</div>
+    </div>
+  </div>`;
+
+  const resolvedBody = renderBodyResolved(t.body, t.vars);
+
+  return `<div class="preview-panel">
+    <div class="preview-head">
+      <div class="preview-title">Live Preview — Variables Resolved</div>
+      <div class="preview-name">${t.name}</div>
+    </div>
+    <div class="preview-scroll">
+
+      <!-- PHONE -->
+      <div class="phone">
+        <div class="phone-notch-bar">
+          <span style="font-size:8.5px;color:#8696a0">9:41 AM</span>
+        </div>
+        <div class="wa-hdr-mini">
+          <div class="wa-av-mini">V</div>
+          <div class="wa-cn-mini">
+            <div class="wa-cname">VED AI · Vedantu</div>
+            <div class="wa-cstatus">online</div>
+          </div>
+          <span style="color:#8696a0;font-size:13px">⋮</span>
+        </div>
+        <div class="wa-msgs-mini">
+          <div class="wa-date-mini"><span>Today</span></div>
+          <div style="margin-bottom:6px">
+            <div class="bubble-mini">${resolvedBody}<span class="btime-mini">9:41 AM</span></div>
+            ${t.buttons && t.buttons.length ? `<div class="btn-bubble">${t.buttons.map(b => `<div class="btn-bubble-item">${b.label}</div>`).join("")}</div>` : ""}
+          </div>
+        </div>
+        <div class="wa-inp-mini">
+          <div class="wa-inp-fake-mini">Message</div>
+          <div class="wa-mic-mini">🎙</div>
+        </div>
+      </div>
+
+      <!-- VARIABLE TABLE -->
+      <div class="var-table">
+        <div class="var-table-head">Variable Mapping</div>
+        ${t.vars.map(v => `
+          <div class="var-row">
+            <span class="var-key">{{${v.n}}}</span>
+            <span class="var-ex">${v.label}</span>
+            <span class="var-sample">"${v.sample}"</span>
+          </div>`).join("")}
+      </div>
+
+      <!-- APPROVAL META -->
+      <div class="approval-box">
+        <div class="approval-row"><span class="akey">WATI Template ID</span><span class="aval" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--teal)">${t.wati_name}</span></div>
+        <div class="approval-row"><span class="akey">Category</span><span class="aval" style="color:${CAT_COLOR_MAP[t.cat]}">${t.cat}</span></div>
+        <div class="approval-row"><span class="akey">VED Tone</span><span class="aval" style="color:${toneColor(t.tone)}">${t.tone}</span></div>
+        <div class="approval-row"><span class="akey">Trigger condition</span><span class="aval" style="font-size:9.5px;color:var(--amber)">${t.trigger_cond}</span></div>
+        <div class="approval-row"><span class="akey">Dispatch time</span><span class="aval">${t.trigger_type}</span></div>
+        <div class="approval-row"><span class="akey">Approx. volume</span><span class="aval" style="color:var(--green)">${t.approx_users}</span></div>
+        <div class="approval-row"><span class="akey">Variables</span><span class="aval">${t.vars.length} dynamic fields</span></div>
+        <div class="approval-row"><span class="akey">Status</span><span class="aval" style="color:var(--green)">✓ WATI Approved</span></div>
+      </div>
+
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════
+   BIND
+═══════════════════════════════════════════ */
+function bind() {
+  document.querySelectorAll("[data-cat]").forEach(el => {
+    el.addEventListener("click", () => { S.activeCat = el.dataset.cat; render(); });
+  });
+  document.querySelectorAll("[data-tone]").forEach(el => {
+    el.addEventListener("click", () => { S.filterTone = el.dataset.tone; render(); });
+  });
+  document.querySelectorAll("[data-id]").forEach(el => {
+    el.addEventListener("click", () => {
+      S.selectedId = el.dataset.id === S.selectedId ? null : el.dataset.id;
+      render();
+      // scroll preview to top
+      setTimeout(() => { const p = document.querySelector(".preview-scroll"); if (p) p.scrollTop = 0; }, 50);
+    });
+  });
+  const si = document.getElementById("search-inp");
+  if (si) si.addEventListener("input", e => { S.search = e.target.value; render(); });
+}
+
+render();
+</script>
+</body>
+</html>
